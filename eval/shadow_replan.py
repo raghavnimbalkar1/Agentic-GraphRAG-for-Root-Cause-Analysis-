@@ -453,13 +453,13 @@ class ReplanningInvestigation:
                 raise
             return deepcopy(event)
 
-    def authorize_execution(self, selection_index, graph, *, approve_execution=False, permissions=None):
+    def authorize_execution(self, selection_index, graph, *, approve_execution=False, permissions=None, _handoff=None):
         """Explicit trusted operator opt-in, one controlled action per controller.
 
         Not called by the shadow runner, API, dashboard, model or collector.
         Public selection reports and synthetic-source sessions cannot mint grants.
         """
-        from agent.procedure_execution import ExecutionDenied, ProcedureExecutionGrant, utc_now
+        from agent.procedure_execution import ExecutionDenied, ProcedureExecutionGrant, WorkflowHandoff, utc_now
         from core.procedure_contracts import SCRIPT_OPERATIONS
         from graph.procedure_catalog import capture_procedure_catalog
 
@@ -506,7 +506,12 @@ class ReplanningInvestigation:
             if (current_key != key or self._clock() >= deadline
                     or not offer.created_at <= now < offer.expires_at):
                 raise ExecutionDenied("execution_evidence_expired_or_changed")
-            self._execution_grant = ProcedureExecutionGrant(self, offer, plan, contract, source, selection_index, permissions)
+            if _handoff is not None and (type(_handoff) is not WorkflowHandoff
+                    or not self._events[-1]["report"].get("workflow_checkpoint")
+                    or _handoff.link.child_thread_id != self._events[-1]["report"]["workflow_checkpoint"]["thread_id"]
+                    or _handoff.link.child_input_digest != self._events[-1]["input_digest"]):
+                raise ExecutionDenied("workflow_handoff_not_current")
+            self._execution_grant = ProcedureExecutionGrant(self, offer, plan, contract, source, selection_index, permissions, _handoff)
             return self._execution_grant
 
     def revoke_execution(self):

@@ -19,6 +19,7 @@ planned research and engineering work.
 | [Request-Sandbox Cleanup](REQUEST_SANDBOX_CLEANUP.md) | Explicit one-shot removal of an exact journal-reserved request; barrier retained |
 | [Workflow Checkpoints](WORKFLOW_CHECKPOINTS.md) | Opt-in diagnostic LangGraph persistence and read-only restart inspection; no automatic resume |
 | [Diagnostic Continuation](DIAGNOSTIC_CONTINUATION.md) | Explicit fresh epochs from completed history, preserved budgets and operation-journal barriers; no repair resume |
+| [Controlled Workflow Handoff](CONTROLLED_WORKFLOW.md) | Fresh child diagnosis to one approved SOP and bounded recovery, with durable provenance |
 | [Evaluation Protocol](EVALUATION_PROTOCOL.md) | Matched controls, model budgets, metrics and physical acceptance |
 | [Research Evidence Matrix](RESEARCH_EVIDENCE_MATRIX.md) | Claim-by-claim evidence and limitations |
 | [Journal Study Plan](JOURNAL_STUDY_PLAN.md) | Two journal manuscripts, step-by-step results, fair comparisons and planned figures |

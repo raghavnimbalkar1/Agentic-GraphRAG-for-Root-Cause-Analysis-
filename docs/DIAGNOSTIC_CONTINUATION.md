@@ -135,7 +135,8 @@ transaction with a provider or Docker. Source/receipt hashes are not attestation
 M5 remains incomplete. The [provider call ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
 retains call admission and known usage across process death, but cannot resume
 interrupted calls. [Orphan cleanup](REQUEST_SANDBOX_CLEANUP.md) is separate and
-does not resolve uncertain operations. Procedure execution after a resumed
-investigation, worker/dashboard integration and separately approved live acceptance
+does not resolve uncertain operations. The [operator workflow handoff](CONTROLLED_WORKFLOW.md)
+can use a fresh child diagnosis for one new grant, not a saved candidate.
+Automatic worker/dashboard integration and separately approved live acceptance
 remain open. The earlier physical payment trial predates this source. No new live
 model call, Docker access, fault, checkout or repair was run for this increment.

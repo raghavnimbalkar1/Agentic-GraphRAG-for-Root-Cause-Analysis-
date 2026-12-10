@@ -455,8 +455,10 @@ separate. Offline crash/identity/acknowledgement controls pass, but current-sour
 physical cleanup acceptance has not run. The [provider call ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
 now durably distinguishes admitted requests, known usage and unresolved usage in
 checkpointed model runs. It cannot recover an unknown external result or refund
-an allowance. Repair-workflow recovery, wider integration and live acceptance
-remain M5 gates.
+an allowance. The [operator workflow handoff](CONTROLLED_WORKFLOW.md) connects a
+fresh child diagnosis to one exact approved SOP, a journaled effect and bounded
+recovery verification. It cannot restore or replay a prior effect. Automatic
+worker integration and current-source live acceptance remain open.
 
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,
 `core/audit.py`, controller operation records and `agent/main.py`.

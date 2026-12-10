@@ -1,0 +1,69 @@
+# Controlled Workflow Handoff
+
+The operator can continue a completed diagnosis into one approved procedure and
+one recovery check. Only the fresh child epoch can supply a candidate. The parent
+candidate, old offer and any prior grant are never reactivated.
+
+## Sequence
+
+1. Load the completed parent against the original input, implementation and
+   operation journal. Charge elapsed time and restore only known spent budgets.
+2. Claim one child with fresh retained failure evidence and a declared Neo4j
+   topology. Run the child diagnosis and commit its terminal checkpoint. The
+   repair path deliberately does not attach a continuation receipt to that child.
+3. Require a current screened candidate for the exact approved target and a
+   current graph offer containing the exact approved skill. Inspect the selected
+   owned runtime and obtain a separate, fresh observation. No model chooses a
+   command or supplies operator permissions.
+4. Issue a new process-local grant. Reacquire the same journal by file identity
+   and commit the original trigger, parent/child thread IDs, parent receipt digest
+   and child input digest before creating the request sandbox. The executor still
+   requires sandbox cleanup and its own independent full-scope preflight before
+   dispatching the fixed operation.
+5. Only a confirmed, durably recorded operation proceeds to the separately
+   approved verifier. The verifier checks fresh components, four private checkout
+   confirmations around a sampled window of at least 120 seconds, and a final
+   scoped graph view. It does not set graph health or infer durable defect repair.
+
+The two stores do not share a transaction. A crash between child claim and
+operation reservation consumes the claim but does not imply a repair occurred.
+A crash after effect admission, including during verification, retains the
+deployment barrier. There is no automatic retry, fallback or barrier release,
+even after a passing recovery window. Inspection and explicit review use the
+[workflow checkpoint](WORKFLOW_CHECKPOINTS.md) and [operation journal](OPERATION_JOURNAL.md)
+commands. Outstanding uncertainty still requires [reconciliation](OPERATION_RECONCILIATION.md).
+
+## Operator Invocation
+
+Use only on the owned local simulation with automatic delivery disabled, a ready
+collector, current topology/health and a current-source completed parent. Both
+inputs are retained captures of observed failures. Use the journal in the
+configured audit directory for the parent and the handoff. The operator must
+review the approved target, skill, effect permission and transaction probe scope.
+
+```bash
+python -m simulation.controlled_workflow \
+  --origin PRIVATE_ORIGIN.json --fresh PRIVATE_NEW_CAPTURE.json \
+  --parent-thread PARENT_THREAD_ID --workflow-database audit/diagnostic_workflows.sqlite \
+  --target APPROVED_SERVICE --skill APPROVED_SOP --permit disruption \
+  --approve-continuation --approve-execution --approve-transaction-probes \
+  --output NEW_PRIVATE_RESULT.json
+```
+
+This CLI uses the fixed diagnostic policy, with zero external model calls. The
+library can take the existing model driver only under the existing transfer
+approval checks; model use is not implied by execution or verification approval.
+Neither entry point injects a fault, changes collector settings, or exposes a
+repair command to the dashboard or webhook worker. The command keeps a private
+result and a separate start marker. After interruption, inspect both stores
+before attempting operator recovery; do not delete them to bypass review.
+
+## Verification Scope
+
+The integrated offline rehearsal runs real LangGraph nodes, evidence reads,
+procedure binding, SQLite admission and recovery verification. It replaces the
+Docker runtime, collector/graph responses, checkout I/O and elapsed clock with
+local fixtures. Separate subprocess controls exit after effect admission and
+during the first checkout verification. A synthetic model driver exercises the
+current call ledger without any provider traffic. This is not a live recovery
+trial or a new model result. Current-source live acceptance remains a gate.

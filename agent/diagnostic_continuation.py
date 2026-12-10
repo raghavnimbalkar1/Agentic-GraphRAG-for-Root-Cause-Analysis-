@@ -50,7 +50,8 @@ class _JournalCheckedDriver:
         return self._driver.complete(*args, **kwargs)
 
 
-def _run(controller, inputs, driver, store, guard, *, parent=None, approve_external=False, approve_trace_transfer=False):
+def _run(controller, inputs, driver, store, guard, *, parent=None, approve_external=False, approve_trace_transfer=False,
+         attach_controller=True):
     event = controller.run_epoch(inputs, _JournalCheckedDriver(driver, guard), checkpoint_path=store.path,
         approve_external=approve_external, approve_trace_transfer=approve_trace_transfer)
     guard.check()
@@ -58,11 +59,11 @@ def _run(controller, inputs, driver, store, guard, *, parent=None, approve_exter
         return {"outcome": "rejected", "reason": event["reason"], "diagnosis": controller.snapshot(),
                 "execution_authorized": False, "automatic_continuation_allowed": False}
     identifier = event["report"]["workflow_checkpoint"]["thread_id"]
-    captured = utc_now().isoformat()
-    payload = {"schema_version": 1, "captured_at": captured, "origin_digest": controller._origin_digest,
-        "implementation": controller._implementation, "journal_identity": guard.identity,
-        "parent_thread_id": parent, "state": controller.diagnostic_resume_state()}
-    store.save_controller(identifier, payload)
+    if attach_controller:
+        payload = {"schema_version": 1, "captured_at": utc_now().isoformat(), "origin_digest": controller._origin_digest,
+            "implementation": controller._implementation, "journal_identity": guard.identity,
+            "parent_thread_id": parent, "state": controller.diagnostic_resume_state()}
+        store.save_controller(identifier, payload)
     guard.check()
     return {"outcome": "checkpointed", "thread_id": identifier, "parent_thread_id": parent,
             "diagnosis": controller.snapshot(), "historical_only": True, "execution_authorized": False,
@@ -173,6 +174,13 @@ def start_diagnosis(origin, driver, *, workflow_database, operation_journal, app
 
 def continue_diagnosis(origin, fresh, driver, *, parent_thread_id, workflow_database, operation_journal,
                        approve_continuation=False, approve_external=False, approve_trace_transfer=False, clock=time.monotonic):
+    return _continue_diagnosis(origin, fresh, driver, parent_thread_id=parent_thread_id, workflow_database=workflow_database,
+        operation_journal=operation_journal, approve_continuation=approve_continuation, approve_external=approve_external,
+        approve_trace_transfer=approve_trace_transfer, clock=clock)
+
+
+def _continue_diagnosis(origin, fresh, driver, *, parent_thread_id, workflow_database, operation_journal,
+                        approve_continuation, approve_external, approve_trace_transfer, clock, handoff=None):
     if approve_continuation is not True:
         return {"outcome": "rejected", "reason": "explicit_diagnostic_continuation_required", "execution_authorized": False}
     try:
@@ -188,8 +196,13 @@ def continue_diagnosis(origin, fresh, driver, *, parent_thread_id, workflow_data
                 expected_identity=record["payload"]["journal_identity"]) as guard:
             store.claim_continuation(parent_thread_id, child, expected_digest=record["digest"])
             guard.check()
-            return _run(controller, fresh, driver, store, guard, parent=parent_thread_id,
-                        approve_external=approve_external, approve_trace_transfer=approve_trace_transfer)
+            result = _run(controller, fresh, driver, store, guard, parent=parent_thread_id,
+                          approve_external=approve_external, approve_trace_transfer=approve_trace_transfer,
+                          attach_controller=handoff is None)
+        # The operation journal must be reacquired by the new grant, not recursively locked.
+        if handoff is not None and result["outcome"] == "checkpointed":
+            return handoff(controller, result, record["digest"], fresh.digest, guard.identity)
+        return result
     except (ContinuationRejected, ReplanRejected, CheckpointDenied, JournalDenied) as error:
         return {"outcome": "rejected", "reason": str(error), "execution_authorized": False}
     except (ValueError, TypeError, KeyError, AttributeError, OSError):

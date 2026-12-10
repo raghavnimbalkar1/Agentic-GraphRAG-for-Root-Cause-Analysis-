@@ -7,8 +7,11 @@ from hashlib import sha256
 import json
 import re
 
+from pydantic import Field
+
 from agent.evidence_policy import _scope_views
-from core.procedure_contracts import BoundProcedurePlan, PreflightPermissions, ProcedureContract, check_preflight
+from core.operation_journal import AttemptIdentity, JournalDenied, OperationJournal
+from core.procedure_contracts import BoundProcedurePlan, FrozenModel, PreflightPermissions, ProcedureContract, check_preflight
 from agent.procedure_binding import ProcedureOffer
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.schemas import ObservationRecord
@@ -16,8 +19,6 @@ from core.schemas import ObservationRecord
 
 def _operation_journal():
     from core.config import settings
-    from core.operation_journal import OperationJournal
-
     return OperationJournal(settings.audit_dir / "controlled_operations.sqlite")
 
 
@@ -31,6 +32,22 @@ def evidence_digest(value):
 
 class ExecutionDenied(PermissionError):
     """Only fixed categories, never raw probe, model or vendor exceptions."""
+
+
+class WorkflowLink(FrozenModel):
+    parent_thread_id: str = Field(pattern=r"^WF-[a-f0-9]{64}$")
+    parent_receipt_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    child_thread_id: str = Field(pattern=r"^WF-[a-f0-9]{64}$")
+    child_input_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowHandoff:
+    """Local journal binding used only while issuing a fresh grant."""
+
+    journal: OperationJournal
+    location: tuple[int, int]
+    link: WorkflowLink
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -48,6 +65,7 @@ class ProcedureExecutionGrant:
     _source: str
     _selection: int
     _permissions: PreflightPermissions
+    _handoff: WorkflowHandoff | None = field(default=None, repr=False)
     _event: dict = field(init=False, repr=False)
     _lease: object = field(init=False, repr=False, default=None)
     _journal_healthy: bool = field(init=False, repr=False, default=True)
@@ -63,6 +81,8 @@ class ProcedureExecutionGrant:
             "issued_at": utc_now().isoformat(), "expires_at": offer.expires_at.isoformat(),
             "revoked": False, "action_dispatched": False, "operation_confirmed": False,
             "recovery_verified": False, "execution_authorized": True, "sandbox_cleaned": None})
+        if self._handoff is not None:
+            self._event["workflow_link"] = self._handoff.link.model_dump(mode="json")
 
     def __repr__(self):
         return "<ProcedureExecutionGrant: opaque, process-local>"
@@ -119,8 +139,6 @@ class ProcedureExecutionGrant:
                 self._event.update(state="refused", reason="grant_not_current")
                 raise
             self._event.update(state="preparing", started_at=utc_now().isoformat())
-            from core.operation_journal import AttemptIdentity, JournalDenied
-
             try:
                 context, turns = self._current()
                 scope, views, _, uncertain = _scope_views(context, turns)
@@ -136,7 +154,10 @@ class ProcedureExecutionGrant:
                     plan_revision=self.plan.revision, offer_digest=self.offer.digest, catalog_digest=self.plan.catalog_digest,
                     contract_digest=self.contract.digest, target=self.plan.target, instance_id=self.plan.instance_id,
                     skill_name=self.plan.skill_name, condition=self.plan.condition)
-                object.__setattr__(self, "_lease", _operation_journal().reserve(identity, self._event))
+                handoff = self._handoff
+                lease = (_operation_journal().reserve(identity, self._event) if handoff is None else
+                         handoff.journal.reserve(identity, self._event, expected_location=handoff.location))
+                object.__setattr__(self, "_lease", lease)
                 self._event.update(durable_attempt_id=self._lease.identifier, journal_persistence="confirmed")
                 self._persist("preparing")
                 self._current()  # Durable I/O must not extend the evidence lifetime.

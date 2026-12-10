@@ -189,7 +189,7 @@ class OperationJournal:
                 raise
             raise JournalDenied("journal_unavailable") from None
 
-    def reserve(self, identity, receipt):
+    def reserve(self, identity, receipt, *, expected_location=None):
         if type(identity) is not AttemptIdentity:
             raise JournalDenied("typed_attempt_identity_required")
         try:
@@ -197,10 +197,16 @@ class OperationJournal:
         except (ValueError, TypeError):
             raise JournalDenied("invalid_attempt_identity") from None
         encoded, identifier, token = _encoded(receipt), "ATT-" + uuid4().hex, secrets.token_hex(32)
-        db, stream = self._open(create=True)
+        db, stream = self._open(create=expected_location is None)
         try:
             with db:
                 db.execute("BEGIN IMMEDIATE")
+                if expected_location is not None:
+                    stat = self.path.stat()
+                    if (type(expected_location) is not tuple or len(expected_location) != 2
+                            or any(type(value) is not int or value < 0 for value in expected_location)
+                            or self.path.is_symlink() or (stat.st_dev, stat.st_ino) != expected_location):
+                        raise JournalDenied("operation_journal_identity_changed")
                 if db.execute("SELECT 1 FROM barriers WHERE environment=?", (identity.environment_id,)).fetchone():
                     raise JournalDenied("deployment_review_required")
                 if db.execute("SELECT 1 FROM attempts WHERE environment=? AND (incident=? OR trigger=?)",

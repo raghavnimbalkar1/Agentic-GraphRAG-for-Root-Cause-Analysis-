@@ -253,6 +253,20 @@ Final regression: **2,109 passed**, three opt-in live checks skipped, with 22
 new offline controls. Whole-tree F-lint, dependency consistency, whitespace and
 245 documentation links passed. The earlier physical trial is unchanged.
 
+### December 11: Controlled Workflow Integration
+
+The [operator handoff](CONTROLLED_WORKFLOW.md) now connects a completed parent
+diagnosis to a fresh child epoch, one graph-approved operation on the exact
+named target and an independently approved recovery window. The operation journal
+records the parent/child linkage and retains the deployment barrier. No saved
+grant is reactivated, and an uncertain effect or failed checkout cannot retry.
+
+Final regression: **2,123 passed**, three opt-in live checks skipped. Fourteen
+new controls include an integrated mock-runtime recovery, the model accounting
+path with a synthetic driver, and real subprocess exits during effect and
+verification. The local Docker daemon was unreachable; no current-source live
+fault, inference or recovery was run. M5 remains open and `main` is unchanged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
