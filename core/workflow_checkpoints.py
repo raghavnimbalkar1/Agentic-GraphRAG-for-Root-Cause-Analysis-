@@ -15,6 +15,8 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from core.diagnostic_call_ledger import LEDGER_VERSION, DiagnosticCallError, DiagnosticCallLedger, enroll_call_ledger, inspect_calls
+
 APPLICATION_ID = 0x52434157
 MAX_PAYLOAD = 2 * 1024 * 1024
 MAX_DATABASE = 64 * 1024 * 1024
@@ -89,6 +91,7 @@ class DiagnosticIdentity(BaseModel):
     context_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     implementation_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     driver_kind: Literal["model", "scripted", "deterministic"]
+    provider_ledger_version: Literal["write-ahead-v1"] | None = None
 
     @property
     def thread_id(self):
@@ -100,6 +103,17 @@ def _schema(db):
     if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID
             or db.execute("PRAGMA user_version").fetchone()[0] != 1):
         raise CheckpointDenied("unsupported_workflow_store")
+
+
+def _provider_accounting(db, identity, values, *, completed):
+    try:
+        ledger = inspect_calls(db, identity.thread_id, values, completed=completed)
+    except DiagnosticCallError as error:
+        raise CheckpointDenied(str(error)) from None
+    if (identity.provider_ledger_version != (ledger["mode"] if ledger else None)
+            or (ledger is not None and identity.driver_kind != "model")):
+        raise CheckpointDenied("workflow_provider_ledger_mismatch")
+    return ledger
 
 
 class DiagnosticCheckpoints:
@@ -119,7 +133,7 @@ class DiagnosticCheckpoints:
                 if count >= maximum:
                     raise CheckpointDenied("workflow_event_limit")
 
-    def invoke(self, builder, initial, identity):
+    def invoke(self, builder, initial, identity, *, bind_call_ledger=None):
         """Run a new shadow graph once; never accepts a saved checkpoint ID or resume command."""
         if type(identity) is not DiagnosticIdentity:
             raise CheckpointDenied("typed_diagnostic_identity_required")
@@ -161,11 +175,19 @@ class DiagnosticCheckpoints:
                     raise CheckpointDenied("workflow_already_admitted_review_required")
                 if db.execute("SELECT count(*) FROM diagnostic_runs").fetchone()[0] >= 256:
                     raise CheckpointDenied("workflow_capacity_review_required")
+                is_model = identity.driver_kind == "model"
+                if identity.provider_ledger_version != (LEDGER_VERSION if is_model else None) or is_model != callable(bind_call_ledger):
+                    raise CheckpointDenied("workflow_provider_ledger_binding_required")
                 self._guard(db, file_identity, identity.thread_id)
                 db.execute("INSERT INTO diagnostic_runs VALUES (?,?,?,?,NULL)", (identity.thread_id,
-                    identity.model_dump_json(), "running", datetime.now(timezone.utc).isoformat()))
+                    identity.model_dump_json(exclude_none=True), "running", datetime.now(timezone.utc).isoformat()))
+                if is_model:
+                    enroll_call_ledger(db, identity.thread_id)
             admitted = True
             outer, writer = self, threading.RLock()
+            if is_model:
+                bind_call_ledger(DiagnosticCallLedger(db, writer, identity.thread_id,
+                    lambda: self._guard(db, file_identity, identity.thread_id)))
 
             class BoundedSaver(SqliteSaver):
                 def put(self, *args, **kwargs):
@@ -189,6 +211,8 @@ class DiagnosticCheckpoints:
                 raise CheckpointDenied("workflow_terminal_checkpoint_missing")
             self._guard(db, file_identity, identity.thread_id)
             with db:
+                if is_model:
+                    _provider_accounting(db, identity, head.values, completed=True)
                 db.execute("UPDATE diagnostic_runs SET state='completed',finished_at=? WHERE thread_id=?",
                            (datetime.now(timezone.utc).isoformat(), identity.thread_id))
             return result
@@ -202,6 +226,8 @@ class DiagnosticCheckpoints:
                     pass  # A running record is also review-only; never dispatch on uncertainty.
             if isinstance(error, (CheckpointDenied, KeyboardInterrupt, SystemExit)):
                 raise
+            if isinstance(error, DiagnosticCallError):
+                raise CheckpointDenied(str(error)) from None
             raise CheckpointDenied("workflow_persistence_unconfirmed") from None
         finally:
             try:
@@ -241,7 +267,7 @@ class DiagnosticCheckpoints:
                     if status == "completed" and (values.get("result") is None or not values.get("stopped")):
                         raise CheckpointDenied("workflow_terminal_checkpoint_missing")
                     complete = status == "completed"
-                    summary = {"thread_id": identifier, "identity": identity.model_dump(mode="json"),
+                    summary = {"thread_id": identifier, "identity": identity.model_dump(mode="json", exclude_none=True),
                         "state": "completed_history" if complete else "interrupted_or_active_review_required",
                         "started_at": started, "finished_at": finished, "checkpoint_id": head[0] if head else None,
                         "checkpointed_decisions": len(values.get("attempts", [])),
@@ -251,6 +277,9 @@ class DiagnosticCheckpoints:
                         "automatic_resume_allowed": False, "execution_authorized": False, "recovery_verified": False}
                     if include_state:
                         summary["saved_state"] = values
+                    ledger = _provider_accounting(db, identity, values, completed=complete)
+                    if identity.driver_kind == "model":
+                        summary["provider_call_ledger"] = ledger or {"mode": "checkpoint-only-legacy"}
                     if has_continuations:
                         claim = db.execute("SELECT child_thread_id FROM diagnostic_continuations WHERE thread_id=?", (identifier,)).fetchone()
                         summary["continuation_record"] = {"present": claim is not None,
@@ -313,6 +342,8 @@ class DiagnosticCheckpoints:
         if (values.get("stopped") is not True or values.get("result") is None or values.get("usage_complete") is not True
                 or sha256(json.dumps(values["checkpoint_context"], sort_keys=True).encode()).hexdigest() != identity.context_digest):
             raise CheckpointDenied("completed_known_diagnostic_checkpoint_required")
+        if identity.driver_kind == "model" and _provider_accounting(db, identity, values, completed=True) is None:
+            raise CheckpointDenied("workflow_provider_ledger_missing")
         return identity, head[0], values
 
     def save_controller(self, identifier, payload):
@@ -320,7 +351,7 @@ class DiagnosticCheckpoints:
         with self._continuation_writer() as db:
             identity, head, values = self._completed_head(db, identifier)
             self._bind_controller(payload, identity, values)
-            body = {**payload, "native_identity": identity.model_dump(mode="json"), "checkpoint_id": head}
+            body = {**payload, "native_identity": identity.model_dump(mode="json", exclude_none=True), "checkpoint_id": head}
             _, encoded = SERIALIZER.dumps_typed(body)
             with db:
                 db.execute("INSERT INTO diagnostic_continuations VALUES (?,?,?,NULL,NULL)",
@@ -352,7 +383,7 @@ class DiagnosticCheckpoints:
         if row is None or sha256(row[0]).hexdigest() != row[1]:
             raise CheckpointDenied("controller_receipt_missing_or_inconsistent")
         payload = SERIALIZER.loads_typed(("rca-json-v1", row[0]))
-        if payload["native_identity"] != identity.model_dump(mode="json") or payload["checkpoint_id"] != head:
+        if payload["native_identity"] != identity.model_dump(mode="json", exclude_none=True) or payload["checkpoint_id"] != head:
             raise CheckpointDenied("controller_checkpoint_changed")
         DiagnosticCheckpoints._bind_controller(payload, identity, values)
         completed = db.execute("SELECT finished_at FROM diagnostic_runs WHERE thread_id=?", (identifier,)).fetchone()[0]

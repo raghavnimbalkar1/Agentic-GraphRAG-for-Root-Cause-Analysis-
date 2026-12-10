@@ -18,7 +18,7 @@ engine, deserialize an execution grant or reconnect to a provider on inspection.
 | --- | --- | --- |
 | `audit/evidence.sqlite` | Independently observed symptoms/components/resources | Execution permission or causal proof |
 | `audit/controlled_operations.sqlite` | Controlled operation admission, effect/verification history and review barrier | A resumable LangGraph or exactly-once Docker effects |
-| `audit/diagnostic_workflows.sqlite` | Optional diagnostic graph checkpoints and one-shot run records | Live capability restoration, fresh evidence or provider allowance |
+| `audit/diagnostic_workflows.sqlite` | Optional graph checkpoints, one-shot run records and model-call accounting | Live capability restoration, fresh evidence or provider allowance |
 
 There is no distributed transaction across these stores, the model provider and
 Docker. The [operation journal](OPERATION_JOURNAL.md) and
@@ -39,10 +39,10 @@ the next node starts. Storage failure does not fall back to an in-memory run.
 
 A completed run has a terminal graph checkpoint and a separately committed
 completion record. If the process dies after a provider call but before its
-result is checkpointed, the last checkpoint can understate actual usage. The
-inspector therefore reports **checkpointed** decisions/tokens, marks interrupted
-usage incomplete and says pending work may have run. It neither bills that gap
-as zero nor repeats the request to discover its result.
+result is checkpointed, the last checkpoint can understate usage. The inspector
+reports **checkpointed** decisions/tokens separately from the newer provider
+ledger. Interrupted history is review-only. Neither source treats missing usage
+as zero or repeats the request to discover its result.
 
 | Inspector State | Interpretation | Continuation |
 | --- | --- | --- |
@@ -56,10 +56,42 @@ is conservatively retained as review-only where possible. It is not silently
 replayed. Checkpoint refusal latches a stop in the replanning controller, including
 for later epochs. The CLI returns failure and stops at a rejected epoch.
 
-The live controller's shared budget is recorded as historical data, not restored
-as a new allowance. Cross-process continuation with fresh evidence and preserved
-budgets remains future work. In the same live controller, new observation epochs
-still share the existing bounded budget and may checkpoint their new triggers.
+The live controller's shared budget is recorded as historical data, not as a new
+allowance. [Explicit continuation](DIAGNOSTIC_CONTINUATION.md) can use eligible
+completed history and fresh evidence. The same live controller can also start
+new observation epochs within its original shared budget.
+
+## Provider Call Ledger
+
+New model runs with checkpoints enroll in `write-ahead-v1`. The workflow writer
+commits an admission before each driver invocation, after the existing rate and
+budget gates. It records the local ordinal, prompt fingerprint and byte count,
+estimated input tokens when available, output cap and reserved admission units.
+It does not record prompt or response text, provider secrets or raw exceptions.
+The deadline is checked again after the commit; journaling cannot renew time.
+
+| Disposition | Meaning |
+| --- | --- |
+| `admitted` | Intent committed; invocation and usage may be unknown |
+| `usage_reported` | Validated token counts committed; does not imply a valid decision |
+| `usage_unknown` | Driver failed or supplied untrustworthy usage; counts stay null |
+| `not_dispatched` | Deadline expired after admission, before the driver invocation |
+
+Settlement commits before the graph can use the reply. If acknowledgement of
+an admission write is lost, no driver call follows. If acknowledgement of
+settlement is lost, no evidence dispatch or later decision follows. A new
+process can inspect what actually committed, but cannot use that record to
+retry or recover an allowance. A crash can leave one call ahead of the latest
+node checkpoint. An `admitted` row alone cannot distinguish a crash before the
+call from a crash after it reached the provider.
+
+The read-only CLI reports `provider_call_ledger` for model runs: admissions,
+unresolved and unknown counts, known reported tokens, and per-call dispositions.
+Admission counts are not confirmed API requests and summed tokens are not a
+billing total. Completed model history is checked against the ledger before any
+continuation receipt is saved or used. Pre-ledger model history remains readable
+as `checkpoint-only-legacy`, but cannot authorize continuation. Fixed-policy and
+uncheckpointed runs keep their existing behavior.
 
 ## Use
 
@@ -138,10 +170,8 @@ documentation validation passed as well.
 
 No fresh model request, Docker inspection, application transaction, fault,
 repair or runtime restart was run for this increment. The earlier payment trial
-predates this source and does not validate these checkpoints physically. M5
-still needs guarded continuation, durable cross-process allowances, operation
-linkage, orphan cleanup, worker/dashboard integration and separately approved
-physical acceptance. The subsequent [explicit diagnostic continuation](DIAGNOSTIC_CONTINUATION.md)
-adds a limited completed-history path: preserved accounting, newer evidence,
-expired old candidates and operation-journal linkage. Unknown calls and repair
-workflows still cannot resume. See the [roadmap](IMPLEMENTATION_ROADMAP.md).
+predates this source and does not validate these checkpoints physically. The
+provider ledger adds offline controls with synthetic model drivers, actual
+SQLite commit uncertainty and subprocess exits. Unknown calls and repair
+workflows still cannot resume. M5 still needs worker/dashboard integration and
+separately approved live acceptance. See the [roadmap](IMPLEMENTATION_ROADMAP.md).

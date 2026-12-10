@@ -235,6 +235,24 @@ Final review exposed a slow owner-close response-expiry bug; its regression firs
 failed, then passed after the freshness check moved past journal closure.
 These are software checks, not new physical trials or model accuracy results.
 
+### December 11: Durable Model-Call Accounting
+
+The checkpointed diagnostic model path commits a local call admission before
+invoking the driver and validates and commits reported usage before the graph
+uses the response. The [read-only ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
+shows known usage separately from unresolved admissions and checkpointed token
+counts. Unknown usage stays unknown, not zero. Commit uncertainty stops the run;
+neither a durable admission nor a usage receipt makes an interrupted call resumable.
+
+Offline controls exercise actual process exits and SQLite commit failures before
+and after both call writes. Tests use a synthetic model driver, not Groq. No live
+service, runtime setting, fault or repair changed. M5 remains open for integration
+and current-source live acceptance; this is not a new accuracy or recovery result.
+
+Final regression: **2,109 passed**, three opt-in live checks skipped, with 22
+new offline controls. Whole-tree F-lint, dependency consistency, whitespace and
+245 documentation links passed. The earlier physical trial is unchanged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

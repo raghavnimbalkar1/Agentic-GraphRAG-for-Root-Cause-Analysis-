@@ -132,8 +132,10 @@ journal. Other paths, database copies, hostile filesystem writes, distributed
 workers and external Docker clients are not fenced. Lock ownership is not a
 transaction with a provider or Docker. Source/receipt hashes are not attestations.
 
-M5 remains incomplete. Interrupted provider calls and uncertain operations cannot
-resume here. Procedure execution after a resumed investigation, orphan cleanup,
-worker/dashboard integration and separately approved live acceptance remain
-open. The earlier physical payment trial predates this source. No new live
+M5 remains incomplete. The [provider call ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
+retains call admission and known usage across process death, but cannot resume
+interrupted calls. [Orphan cleanup](REQUEST_SANDBOX_CLEANUP.md) is separate and
+does not resolve uncertain operations. Procedure execution after a resumed
+investigation, worker/dashboard integration and separately approved live acceptance
+remain open. The earlier physical payment trial predates this source. No new live
 model call, Docker access, fault, checkout or repair was run for this increment.

@@ -189,7 +189,7 @@ class SharedShadowBudget:
                 self._usage_complete = False
                 self.halt("usage_unknown")
             else:
-                from agent.shadow import Usage
+                from core.llm_usage import Usage
 
                 try:
                     measured = Usage.model_validate(usage)

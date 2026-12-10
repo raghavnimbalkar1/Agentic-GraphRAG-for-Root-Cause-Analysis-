@@ -452,8 +452,11 @@ The [explicit request-sandbox cleanup path](REQUEST_SANDBOX_CLEANUP.md) now admi
 one immutable-ID removal of an exact reserved orphan. It retains original effect
 uncertainty and the deployment barrier; fresh passive health review remains
 separate. Offline crash/identity/acknowledgement controls pass, but current-source
-physical cleanup acceptance has not run. Repair-workflow recovery, uncertain
-call accounting, wider integration and physical acceptance remain M5 gates.
+physical cleanup acceptance has not run. The [provider call ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
+now durably distinguishes admitted requests, known usage and unresolved usage in
+checkpointed model runs. It cannot recover an unknown external result or refund
+an allowance. Repair-workflow recovery, wider integration and live acceptance
+remain M5 gates.
 
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,
 `core/audit.py`, controller operation records and `agent/main.py`.

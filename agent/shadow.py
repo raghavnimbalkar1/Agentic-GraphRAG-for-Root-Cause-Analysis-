@@ -22,6 +22,7 @@ from agent.shadow_context import (COMPACT_INSTRUCTIONS, CURRENT_EVIDENCE_LAYOUT,
 from agent.shadow_protocol import (CANDIDATE_RULES, COVERAGE_SYSTEM, CURRENT_SYSTEM, DIAGNOSIS_CONTRACT, INVESTIGATION_PROTOCOLS, PLANNING,
                                    REPLANNING_SYSTEM, TEMPORAL_SYSTEM, ProviderFailure)
 from core.diagnostics import METRICS
+from core.llm_usage import Usage
 from core.registry import DEFAULT_DEPLOYMENT
 
 SYSTEM = """Investigate a failed checkout using only the supplied retained evidence.
@@ -129,19 +130,6 @@ class ShadowLimits(BaseModel):
     max_output_tokens: int = Field(default=768, ge=1, le=1024, strict=True)
     max_reported_tokens: int = Field(default=8192, ge=1, le=32768, strict=True)
     max_seconds: int = Field(default=180, ge=1, le=360, strict=True)
-
-
-class Usage(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    input_tokens: int = Field(ge=0, strict=True)
-    output_tokens: int = Field(ge=0, strict=True)
-    total_tokens: int = Field(ge=0, strict=True)
-
-    @model_validator(mode="after")
-    def consistent(self):
-        if self.total_tokens != self.input_tokens + self.output_tokens:
-            raise ValueError("Inconsistent reported usage")
-        return self
 
 
 @dataclass(frozen=True)
@@ -367,7 +355,7 @@ class ShadowRunner:
         result = project_feedback(response)
         return current_feedback(result) if self.evidence_layout == CURRENT_EVIDENCE_LAYOUT else result
 
-    def _ask(self, state):
+    def _ask(self, state, *, call_ledger=None):
         if self._remaining_seconds() <= 0:
             return {"stopped": True, "reason": "time_exhausted"}
         if self._remaining_decisions(state) <= 0:
@@ -425,10 +413,20 @@ class ShadowRunner:
                    "usage": None, "outcome": "provider_unavailable", "recorded_at": datetime.now(timezone.utc).isoformat()}
         updates = {"attempts": [*state["attempts"], attempt], "admission_units": state["admission_units"] + reserve,
                    "decision": None}
+        if call_ledger is not None:
+            from core.diagnostic_call_ledger import DiagnosticCallError
+
+            call_ledger.admit(attempt)
+            timeout_seconds = min(timeout_seconds, self._remaining_seconds())
+            if timeout_seconds <= 0:
+                call_ledger.settle(attempt["number"], not_dispatched=True)
+                raise DiagnosticCallError("provider_deadline_after_admission")
         try:
             reply = self.driver.complete(messages, max_output_tokens=output_cap,
                                          timeout_seconds=timeout_seconds)
         except Exception as error:
+            if call_ledger is not None:
+                call_ledger.settle(attempt["number"])
             if self.budget is not None:
                 self.budget.record_usage(None)
             reason = "provider_unavailable"
@@ -440,10 +438,14 @@ class ShadowRunner:
         try:
             usage = Usage.model_validate(reply.usage)
         except (ValueError, TypeError, AttributeError):
+            if call_ledger is not None:
+                call_ledger.settle(attempt["number"])
             if self.budget is not None:
                 self.budget.record_usage(None)
             attempt["outcome"] = "usage_unknown"
             return {**updates, "stopped": True, "reason": "usage_unknown", "usage_complete": False}
+        if call_ledger is not None:
+            call_ledger.settle(attempt["number"], usage=usage)
         if self.budget is not None:
             self.budget.record_usage(usage.model_dump())
         attempt["usage"] = usage.model_dump()
@@ -589,6 +591,15 @@ class ShadowRunner:
             self.session.claim_runner()
             self._used = True
         graph = StateGraph(ShadowState)
+        call_ledger = None
+
+        def bind_call_ledger(ledger):
+            nonlocal call_ledger
+            call_ledger = ledger
+
+        def decide(state):
+            return self._ask(state, call_ledger=call_ledger)
+
         def persisted(operation):
             def node(state):
                 updates = operation(state)
@@ -596,7 +607,7 @@ class ShadowRunner:
                         "checkpoint_budget": self.budget.snapshot() if self.budget is not None else None}
             return node
 
-        for name, operation in (("decide", self._ask), ("dispatch", self._dispatch), ("finish", self._finish)):
+        for name, operation in (("decide", decide), ("dispatch", self._dispatch), ("finish", self._finish)):
             graph.add_node(name, persisted(operation) if checkpoint_path is not None else operation)
         graph.add_edge(START, "decide")
         graph.add_conditional_edges("decide", lambda s: "finish" if s.get("stopped") else "dispatch")
@@ -608,6 +619,7 @@ class ShadowRunner:
             if checkpoint_path is None:
                 state = graph.compile().invoke(initial, config={"recursion_limit": 20})
             else:
+                from core.diagnostic_call_ledger import LEDGER_VERSION
                 from core.workflow_checkpoints import DiagnosticCheckpoints, DiagnosticIdentity
                 from eval.shadow_replay import implementation_manifest
 
@@ -615,10 +627,12 @@ class ShadowRunner:
                 identity = DiagnosticIdentity(environment_id=DEFAULT_DEPLOYMENT.environment_id,
                     registry_digest=DEFAULT_DEPLOYMENT.digest, symptom_evidence_id=self.context["symptom"]["evidence_id"],
                     as_of=self.session.as_of, context_digest=self.context_digest, driver_kind=self.driver.kind,
+                    provider_ledger_version=LEDGER_VERSION if self.driver.kind == "model" else None,
                     implementation_digest=sha256(json.dumps(implementation, sort_keys=True).encode()).hexdigest())
                 initial.update(checkpoint_context=self.context, checkpoint_session=self.session.snapshot(),
                                checkpoint_budget=self.budget.snapshot() if self.budget is not None else None)
-                state = DiagnosticCheckpoints(checkpoint_path).invoke(graph, initial, identity)
+                state = DiagnosticCheckpoints(checkpoint_path).invoke(graph, initial, identity,
+                    bind_call_ledger=bind_call_ledger if identity.driver_kind == "model" else None)
         assessment = None
         if self.screening == "dependency":
             assessment = assess_dependencies(self.context, state["turns"], state["result"].get("proposal"))
@@ -644,4 +658,6 @@ class ShadowRunner:
         if checkpoint_path is not None:
             report["workflow_checkpoint"] = {"thread_id": identity.thread_id, "mode": "durable-history-only",
                 "automatic_resume_allowed": False, "execution_authorized": False}
+            if identity.provider_ledger_version is not None:
+                report["workflow_checkpoint"]["provider_ledger_version"] = identity.provider_ledger_version
         return report
