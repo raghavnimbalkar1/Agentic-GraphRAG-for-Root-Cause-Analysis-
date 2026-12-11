@@ -73,3 +73,16 @@ def test_journal_with_other_environment_is_not_rendered(tmp_path):
     app = view(tmp_path)
     assert not app.exception and not app.dataframe
     assert app.info[0].value == "No retained controlled attempts for this deployment."
+
+
+def test_worker_hold_is_read_only_and_does_not_render_alert_id(tmp_path, monkeypatch):
+    journal = OperationJournal(tmp_path / "controlled_operations.sqlite")
+    env = DEFAULT_DEPLOYMENT.environment_id
+    with journal.worker_guard(env, "INC-private-alert"):
+        pass
+    before = journal.pending_worker(env)
+    monkeypatch.setattr(OperationJournal, "acknowledge_worker", Mock(side_effect=AssertionError("Journal mutation")))
+    app = view(tmp_path)
+    assert not app.exception and not app.button and not app.dataframe
+    assert [issue.value for issue in app.warning] == ["Alert worker running or awaiting review."]
+    assert journal.pending_worker(env) == before

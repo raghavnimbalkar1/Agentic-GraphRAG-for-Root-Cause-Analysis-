@@ -64,6 +64,7 @@ def _project(attempt):
 def render(directory: Path | None = None) -> None:
     journal = OperationJournal((directory or settings.audit_dir) / "controlled_operations.sqlite")
     try:
+        pending_worker = journal.pending_worker(DEFAULT_DEPLOYMENT.environment_id)
         attempts = journal.inspect(limit=20, receipt=True)
         rows = [_project(row) for row in attempts
                 if row["identity"]["environment_id"] == DEFAULT_DEPLOYMENT.environment_id]
@@ -76,6 +77,8 @@ def render(directory: Path | None = None) -> None:
     except (KeyError, TypeError, ValueError):
         st.warning("Controlled operation journal unavailable. Review state unknown.")
         return
+    if pending_worker is not None:
+        st.warning("Alert worker running or awaiting review.")
     if not rows:
         st.info("No retained controlled attempts for this deployment.")
         return

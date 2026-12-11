@@ -59,7 +59,8 @@ injection, reset or execution controls.
 
 Controlled operations reads only the default local operation journal. It
 distinguishes a confirmed restart from a verified recovery window and does
-not expose raw receipts, runtime IDs, acknowledgement, or retry actions.
+not expose raw receipts, runtime IDs, acknowledgement, or retry actions. An
+active or unreviewed alert-worker hold appears as a separate warning.
 Isolated trial journals remain private and are not loaded by the dashboard.
 
 Component evidence can end now or at a selected checkout's measurement time.

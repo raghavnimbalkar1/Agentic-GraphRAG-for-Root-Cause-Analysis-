@@ -463,8 +463,10 @@ passed on the integrated `265b86f` source using the fixed diagnosis policy.
 Later bounded Groq trials verified payment and Redis recovery on the local
 testbed, including a [passing payment repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json).
 An earlier payment repeat was refused before the effect and remains a failure.
-The dashboard now reads the default journal without writing or exposing raw
-receipts. The sibling delivery worker is not wired to controlled mutation;
+The dashboard reads the default journal without writing or exposing raw
+receipts. The [legacy alert worker](OPERATION_JOURNAL.md#alert-worker-integration)
+now shares the local admission guard and leaves an operator-reviewed hold
+after an uncertain outcome. The worker is not wired to adaptive mutation;
 these records do not establish unattended recovery or broad M5 acceptance.
 
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,

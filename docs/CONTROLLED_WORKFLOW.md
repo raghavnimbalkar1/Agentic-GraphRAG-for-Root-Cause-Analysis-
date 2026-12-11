@@ -193,3 +193,10 @@ The [new diagnostic repeat](../eval/results/verified/20261212/m5_payment_diagnos
 passed without triggering a refusal. The earlier failure stays in the batch
 record. The read-only dashboard view summarizes the default journal, but
 does not read isolated trial journals or initiate review, cleanup, or repair.
+
+The updated legacy alert API and this controlled workflow now honor a shared
+local deployment guard. A worker interruption blocks a controlled handoff;
+an outstanding controlled attempt blocks a new worker run. This does not
+route alerts into the adaptive workflow or enable automatic delivery. See
+[alert worker integration](OPERATION_JOURNAL.md#alert-worker-integration) for
+the hold and local review behavior.

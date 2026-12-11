@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 APPLICATION_ID = 0x5243414A
 MAX_RECEIPT_BYTES = 2 * 1024 * 1024
+WORKER_RUN_LIMIT = 1000
 TRANSITIONS = {
     "preparing": {"preparing", "effect_attempted", "not_dispatched"},
     "effect_attempted": {"operation_confirmed", "effect_uncertain"},
@@ -134,6 +135,19 @@ def _public(row, *, receipt=False):
     return value
 
 
+def _pending_worker(db, environment):
+    table = db.execute("SELECT type FROM sqlite_master WHERE name='worker_runs'").fetchone()
+    if table is None:  # Existing v1 journals have no worker history.
+        return None
+    if table[0] != "table":
+        raise JournalDenied("worker_journal_invalid")
+    rows = db.execute("SELECT alert_id, started_at FROM worker_runs WHERE environment=? AND state='review_pending' LIMIT 2",
+                      (environment,)).fetchall()
+    if len(rows) > 1:
+        raise JournalDenied("worker_journal_invalid")
+    return rows[0] if rows else None
+
+
 class OperationJournal:
     def __init__(self, path: Path):
         self.path = Path(path).absolute()
@@ -209,6 +223,8 @@ class OperationJournal:
                         raise JournalDenied("operation_journal_identity_changed")
                 if db.execute("SELECT 1 FROM barriers WHERE environment=?", (identity.environment_id,)).fetchone():
                     raise JournalDenied("deployment_review_required")
+                if _pending_worker(db, identity.environment_id):
+                    raise JournalDenied("worker_review_required")
                 if db.execute("SELECT 1 FROM attempts WHERE environment=? AND (incident=? OR trigger=?)",
                               (identity.environment_id, identity.incident_id, identity.trigger_evidence_id)).fetchone():
                     raise JournalDenied("incident_or_trigger_already_attempted")
@@ -227,6 +243,100 @@ class OperationJournal:
             if isinstance(error, (JournalDenied, KeyboardInterrupt, SystemExit)):
                 raise
             raise JournalDenied("reservation_unconfirmed") from None
+
+    @contextmanager
+    def worker_guard(self, environment, alert_id):
+        """Serialize the legacy worker with the pilot and retain ambiguous runs."""
+        if (not isinstance(environment, str) or re.fullmatch(r"[a-z][a-z0-9-]{0,62}", environment) is None
+                or not isinstance(alert_id, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", alert_id) is None):
+            raise JournalDenied("invalid_worker_identity")
+        db, stream = self._open(create=True)
+        try:
+            try:
+                location = self.path.stat()
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if db.execute("SELECT 1 FROM barriers WHERE environment=?", (environment,)).fetchone():
+                        raise JournalDenied("deployment_review_required")
+                    if _pending_worker(db, environment):
+                        raise JournalDenied("worker_review_required")
+                    db.execute("CREATE TABLE IF NOT EXISTS worker_runs (environment TEXT NOT NULL, alert_id TEXT NOT NULL,"
+                               " started_at TEXT NOT NULL, state TEXT NOT NULL"
+                               " CHECK(state IN ('review_pending', 'completed', 'operator_reviewed')),"
+                               " PRIMARY KEY(environment, alert_id))")
+                    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_pending_worker ON worker_runs(environment)"
+                               " WHERE state='review_pending'")
+                    if db.execute("SELECT 1 FROM worker_runs WHERE environment=? AND alert_id=?",
+                                  (environment, alert_id)).fetchone():
+                        raise JournalDenied("worker_incident_already_admitted")
+                    if db.execute("SELECT count(*) FROM worker_runs").fetchone()[0] >= WORKER_RUN_LIMIT:
+                        raise JournalDenied("worker_journal_capacity_review_required")
+                    db.execute("INSERT INTO worker_runs VALUES (?, ?, ?, 'review_pending')", (environment, alert_id, _now().isoformat()))
+            except JournalDenied:
+                raise
+            except (sqlite3.Error, OSError):
+                raise JournalDenied("worker_admission_unconfirmed") from None
+
+            def complete():
+                try:
+                    stat = self.path.stat()
+                    if self.path.is_symlink() or (stat.st_dev, stat.st_ino) != (location.st_dev, location.st_ino):
+                        raise JournalDenied("worker_journal_identity_changed")
+                    with db:
+                        db.execute("BEGIN IMMEDIATE")
+                        changed = db.execute("UPDATE worker_runs SET state='completed' WHERE environment=? AND alert_id=?"
+                                             " AND state='review_pending'", (environment, alert_id)).rowcount
+                        if changed != 1:
+                            raise JournalDenied("worker_completion_unconfirmed")
+                except JournalDenied:
+                    raise
+                except (sqlite3.Error, OSError):
+                    raise JournalDenied("worker_completion_unconfirmed") from None
+
+            yield complete
+        finally:
+            db.close()
+            stream.close()
+
+    def pending_worker(self, environment):
+        """Inspect the worker hold without creating a journal or opening a writer."""
+        if self.path.is_symlink():
+            raise JournalDenied("journal_symlink_unsupported")
+        if not self.path.exists():
+            return None
+        try:
+            with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+                db.execute("BEGIN")
+                _version(db)
+                row = _pending_worker(db, environment)
+                return None if row is None else {"alert_id": row[0], "started_at": row[1], "state": "review_pending"}
+        except JournalDenied:
+            raise
+        except (sqlite3.Error, OSError, TypeError, ValueError):
+            raise JournalDenied("worker_journal_unavailable") from None
+
+    def acknowledge_worker(self, environment, alert_id, *, expected_started_at, approve_review=False):
+        """Release a reviewed worker hold, not the consumed alert ID."""
+        if approve_review is not True:
+            raise JournalDenied("explicit_worker_review_required")
+        db, stream = self._open()
+        try:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                current = _pending_worker(db, environment)
+                if current is None or tuple(current) != (alert_id, expected_started_at):
+                    raise JournalDenied("worker_review_identity_changed")
+                db.execute("UPDATE worker_runs SET state='operator_reviewed' WHERE environment=? AND alert_id=?",
+                           (environment, alert_id))
+            return {"state": "operator_reviewed", "alert_id": alert_id, "execution_authorized": False,
+                    "automatic_retry_allowed": False}
+        except JournalDenied:
+            raise
+        except (sqlite3.Error, OSError):
+            raise JournalDenied("worker_review_unconfirmed") from None
+        finally:
+            db.close()
+            stream.close()
 
     @contextmanager
     def diagnostic_guard(self, environment, incident, *, original_trigger, initialize=False, expected_identity=None):
@@ -399,6 +509,8 @@ class DiagnosticOperationGuard:
             _version(self._db)
             if self._db.execute("SELECT 1 FROM barriers WHERE environment=?", (self.environment,)).fetchone():
                 raise JournalDenied("deployment_review_required")
+            if _pending_worker(self._db, self.environment):
+                raise JournalDenied("worker_review_required")
             if self._db.execute("SELECT 1 FROM attempts WHERE environment=? AND (incident=? OR trigger=?)",
                                 (self.environment, self.incident, self.original_trigger)).fetchone():
                 raise JournalDenied("diagnostic_incident_has_operation_history")

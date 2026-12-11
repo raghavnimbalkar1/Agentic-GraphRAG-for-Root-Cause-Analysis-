@@ -127,6 +127,15 @@ collector before starting the new one. Use the same working directory and audit
 path for the API, dashboard and collector. A collector restart preserves pending
 incident IDs; it is not permission to repeat an uncertain repair.
 
+The updated alert worker shares the [operation journal](OPERATION_JOURNAL.md#alert-worker-integration)
+with the controlled executor. An interrupted or unconfirmed run holds the
+deployment for review. The collector treats HTTP 409 and a matching terminal
+report flagged `worker_review_required` as attention-required, not retryable
+delivery. Use the same local audit directory for all cooperating processes
+and stop old workers before upgrading. Keep delivery disabled during review;
+manual acknowledgement records the operator's review but does not repair or
+requeue the incident.
+
 For a bounded connection/probe check:
 
 ```bash

@@ -446,7 +446,24 @@ preflight reasons without exposing raw receipts. No dispatch, acknowledgement
 or retry control is available. Offline: 2,171 tests passed, three opt-in checks
 skipped; Streamlit inspection also rendered a temporary copy of the actual
 trial journal without mutation. Worker integration and broader repeatability
-remain open; no merge to `main`.
+remain open at that revision; no merge to `main`.
+
+### December 12: Alert Worker Restart Guard
+
+The legacy alert API and controlled executor now share the same local
+deployment guard. The alert worker retains a hold before entering LangGraph;
+an interrupted or uncertain run blocks both paths until explicit review.
+Duplicate alerts return retained results or a conflict, never another repair.
+The collector marks held responses for attention, and the dashboard shows a
+read-only warning. Worker review cannot replay the old incident and does not
+turn on adaptive or automatic delivery.
+
+Offline checks exercise collector-to-API delivery, real LangGraph routing with
+simulated inputs and effects, and subprocess exits before a simulated effect,
+after the effect, and after writing the report. These are software controls,
+not new physical trials or evidence of exactly-once execution. The previous
+live Groq results remain evidence only for their recorded revisions. Physical
+acceptance of the new worker and broader repeatability remain open.
 
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
@@ -839,8 +856,8 @@ Repeated/live acceptance, M1-M3 completion and main promotion remain open.
 | M1: symptom and diagnostic evidence | Registry, transaction episodes, component windows, supervised live log pilot and offline trace projection/retention implemented | Broader fault/log coverage, live trace export, observed-topology, alternative-cause and unrelated-anomaly controls |
 | M2: bounded investigation | Tools, trace context, frozen replay, fixed baseline, structured model loop and repeated synthetic development acceptance in shadow mode | Held-out final-profile and real-incident acceptance; no active repair integration |
 | M3: fresh-evidence replanning | Frozen shadow epochs, candidate retirement, shared process-local accounting and explicit two-epoch research caps | Measured full-scope model/policy acceptance, live evidence refresh, preflight/action binding and guarded live acceptance |
-| M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and worker/dashboard integration; one earlier payment case is not full acceptance |
-| M5: workflow persistence | Operation journal, passive review, diagnostic checkpoints and explicit completed-history continuation with preserved accounting | Unknown call/effect recovery, mutation-workflow integration, orphan cleanup and fresh physical acceptance |
+| M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and adaptive alert delivery |
+| M5: workflow persistence | Operation journal, passive review, completed-history continuation, guarded handoff, local worker restart hold and dashboard visibility | Broader physical acceptance, live worker restart coverage and recovery beyond the single-host operator-reviewed model |
 | M6-M8 | Planned | Final matched evaluation, transfer and distribution |
 
 **M1 is not signed off; M2 is being developed in parallel.** Synthetic trace or

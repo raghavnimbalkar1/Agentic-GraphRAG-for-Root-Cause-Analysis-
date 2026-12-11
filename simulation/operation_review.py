@@ -7,6 +7,11 @@ from pathlib import Path
 from core.operation_journal import JournalDenied, OperationJournal
 
 
+def _worker_environment() -> str:
+    from core.registry import DEFAULT_DEPLOYMENT
+    return DEFAULT_DEPLOYMENT.environment_id
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journal", type=Path, default=Path("audit/controlled_operations.sqlite"))
@@ -18,6 +23,10 @@ def main(argv=None):
     review.add_argument("attempt_id")
     review.add_argument("--version", type=int, required=True)
     review.add_argument("--approve-review", action="store_true")
+    worker = commands.add_parser("acknowledge-worker")
+    worker.add_argument("alert_id")
+    worker.add_argument("--started-at", required=True)
+    worker.add_argument("--approve-review", action="store_true")
     reconcile = commands.add_parser("reconcile")
     reconcile.add_argument("attempt_id")
     reconcile.add_argument("--version", type=int, required=True)
@@ -34,10 +43,14 @@ def main(argv=None):
     try:
         if args.command == "show":
             result = {"attempts": journal.inspect(limit=args.limit, receipt=args.include_receipt),
+                      "worker_review": journal.pending_worker(_worker_environment()),
                       "execution_authorized": False, "automatic_retry_allowed": False}
         elif args.command == "acknowledge-terminal":
             result = journal.acknowledge_terminal(args.attempt_id, expected_version=args.version,
                                                   approve_review=args.approve_review)
+        elif args.command == "acknowledge-worker":
+            result = journal.acknowledge_worker(_worker_environment(), args.alert_id,
+                expected_started_at=args.started_at, approve_review=args.approve_review)
         elif args.command == "cleanup-request-sandbox":
             if not args.approve_cleanup:
                 print(json.dumps({"outcome": "rejected", "reason": "explicit_sandbox_cleanup_required", "execution_authorized": False}))

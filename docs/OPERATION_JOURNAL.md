@@ -1,9 +1,10 @@
 # Controlled Operation Journal
 
-The controlled executor now requires a local SQLite journal before opening
-Docker. This adds restart-persistent admission and conservative duplicate denial
-to the operator-controlled pilot. It does **not** make execution exactly once,
-resume a LangGraph workflow, or authorize another operation after a crash.
+The controlled executor requires a local SQLite journal before opening Docker.
+The legacy alert API now uses the same lock and deployment barriers. This adds
+restart-persistent admission and conservative duplicate denial. It does **not**
+make execution exactly once, resume a LangGraph workflow, or authorize another
+operation after a crash.
 
 ## Admission Order
 
@@ -51,6 +52,28 @@ The lease's random owner secret stays in memory. Reports and CLI inspection omit
 it. Stored receipts do not recreate the opaque grant or a live execution owner.
 An attempt ID, database row or `execution_authorized` field is not a capability.
 
+## Alert Worker Integration
+
+`POST /alert` still runs the legacy LangGraph workflow, not the adaptive
+operator-controlled workflow. Before invoking the graph, it acquires the same
+local OS lock and commits a deployment-level worker hold to `worker_runs`.
+While the hold exists, new legacy runs, controlled reservations and diagnostic
+ownership for that deployment are denied. An existing controlled barrier also
+blocks new legacy runs. The worker releases its hold automatically only after
+retaining a matching terminal report: either verified healthy recovery with
+successful executions and confirmed sandbox cleanup, or escalation with no
+recorded execution. Failed and partial results, absent reports and process
+exit leave the hold in place. There is no timeout-based clearance.
+
+The worker still deduplicates alert IDs via its incident-claim database. A
+previously registered duplicate may return its retained historical report
+with `worker_review_required: true`; that response does not confirm the hold
+has cleared. `GET /incidents/{id}` returns `REVIEW_REQUIRED` when the held run
+has no report and is no longer active locally. A new alert denied admission
+returns HTTP 409; the collector holds it for attention rather than retrying
+it, and the claimed ID is not requeued after acknowledgement. The worker
+history has its own 1,000-row admission limit, with no automatic pruning.
+
 ## Crash Interpretation
 
 | Recorded Stage | What Is Known | Automatic Retry |
@@ -86,6 +109,9 @@ python -m simulation.operation_review show
 python -m simulation.operation_review show --include-receipt
 ```
 
+When the API uses a nondefault audit directory, pass `--journal PATH` before
+the subcommand so inspection and review use the same file.
+
 After inspecting the receipt and any cleanup obligations, a local operator may
 acknowledge a terminal `not_dispatched` or `verified_recovery_window` attempt.
 A no-dispatch result with uncertain request-sandbox cleanup is not eligible:
@@ -110,6 +136,22 @@ and can close only the current-state review, not prove the old operation ran.
 Temporary containment and missing provenance/evidence remain blocked. Do not
 delete or replace the journal to work around a blocked attempt.
 
+For a **worker** hold, `show` returns the exact `worker_review.alert_id` and
+`worker_review.started_at`. An operator must first establish that the worker
+has stopped, review any retained report or logs, and independently inspect
+the affected application's current state and any cleanup obligations. The
+following records that review, without performing it:
+
+```bash
+python -m simulation.operation_review acknowledge-worker ALERT_ID \
+  --started-at EXACT_STARTED_AT --approve-review
+```
+
+This command rejects a stale identity or an active writer. It does not close
+a controlled attempt, create a report, remove a sandbox, authorize execution
+or make the original worker alert eligible again. It is a local CLI action,
+not an API route or dashboard button.
+
 ## Verification Scope
 
 Tests use temporary local journals, mocked Docker/controller/canary adapters and
@@ -130,12 +172,14 @@ repair is claimed for this increment.
 
 ## Remaining Boundaries
 
-The journal protects only this controlled path, on one trusted local host using
-the same configured journal and lock file. Legacy workers and other Docker
-clients do not enforce its barrier. Moving to another path, deleting/restoring
-files, hostile filesystem writes, network filesystems and distributed workers
-are outside this guarantee. Source hashes and receipt digests are not signatures
-or attestations. The configured audit directory must remain protected and intact.
+The journal protects the controlled path and the updated alert API on one
+trusted local host using the same configured journal and lock file. Older
+workers, direct graph invocations and other Docker clients do not enforce the
+worker hold. Stop old processes before upgrading; do not share an audit directory
+between mixed revisions. Moving to another path, deleting/restoring files,
+hostile filesystem writes, network filesystems and distributed workers are
+outside this guarantee. Source hashes and receipt digests are not signatures
+or attestations. Keep the configured audit directory protected and intact.
 
 The subsequent passive review adds fresh current-state assessment and explicit
 closure while retaining historical effect uncertainty. Separate diagnostic
@@ -143,6 +187,8 @@ checkpoints/continuation do not resume a repair. The subsequent
 [request-sandbox cleanup](REQUEST_SANDBOX_CLEANUP.md) adds a versioned one-shot
 cleanup review and immutable-ID removal admission under the same writer lock.
 Its stages stay reconcilable but cannot release the barrier by terminal
-acknowledgement. Cleanup never proves the old repair happened. Distributed
-fencing, automatic fallback, mutation-workflow recovery and worker/dashboard
-integration remain open. M4/M5 and main-promotion acceptance are not complete.
+acknowledgement. Cleanup never proves the old repair happened. The alert worker
+guard is workflow-level: it does not journal each legacy SOP or provide automatic
+repair continuation after a restart. Distributed fencing, adaptive fallback,
+and physical acceptance of the changed worker remain open. M4/M5 and
+main-promotion acceptance are not complete.
