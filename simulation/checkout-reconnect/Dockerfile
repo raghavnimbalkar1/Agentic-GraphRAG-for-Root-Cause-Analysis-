@@ -3,6 +3,7 @@ FROM --platform=$BUILDPLATFORM golang:1.25.6-alpine@sha256:98e6cffc31ccc44c7c15d
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
+RUN apk add --no-cache patch
 COPY --from=boutique /go.mod /go.sum ./
 RUN go mod download
 COPY --from=boutique / ./
