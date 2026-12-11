@@ -156,5 +156,10 @@ reconstruction measured a reservation of 8,052 tokens against the 8,000-token
 local admission cap. Without a screened child proposal, the workflow did not
 run the fresh recheck, dispatch a repair, or start recovery verification. The
 guardian restored the original endpoint and a mock checkout passed afterward.
-This leaves the real-model acceptance gate open; the 30-second evidence limit
-is unchanged.
+Shortening only the current-evidence system instructions reduced the offline
+reservation below the unchanged cap without modifying the evidence or schema.
+The [next bounded Groq trial](../eval/results/verified/20261211/controlled_workflow_groq_005.json)
+passed on the exact same image: a screened payment proposal, fresh recheck,
+one approved restart, four healthy checkout confirmations, and 121.8 seconds
+of sampled stability. The 30-second evidence limit is unchanged. This is
+one operator-controlled live scenario, not general model or worker acceptance.

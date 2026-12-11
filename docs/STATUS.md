@@ -382,6 +382,25 @@ the post-trial checkout passed and all 12 fresh graph statuses were healthy.
 This is cleanup, not agent recovery. The trial remains failed. No retry or
 limit change ran, and draft PR #10 remains unmerged.
 
+### December 11: Compact Prompt and Live Groq Recovery
+
+Shorter current-evidence instructions reduced the refused request's offline
+reservation from 8,052 to 7,902 tokens. The evidence message and native schema
+were byte-for-byte unchanged in replay; the 8,000-token admission ceiling,
+768-token output cap and 30-second evidence limit stayed in place. Offline
+regression: 2,154 passed, three opt-in checks skipped.
+
+One [bounded live trial](../eval/results/verified/20261211/controlled_workflow_groq_005.json)
+on `2366291` passed on the same opt-in checkout image. Two uncached Groq calls
+reported 9,025 total tokens; the second reserved 7,829. After the model's
+supported payment proposal, the oldest refreshed scoped reading was 6.5 seconds
+old at dispatch. The controller ran one approved `Payment_Restart_SOP`.
+All four verifier checkouts returned HTTP 200 around a 121.8-second sampled
+window. The final checkout passed and Neo4j showed 12 fresh healthy services.
+No checkout restart, guardian reconnect, fallback or automatic delivery ran.
+This is one live Groq handoff pass for the local payment scenario, not broad M5
+acceptance or a repeat-run rate. Draft PR #10 remains unmerged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
