@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "9a50fe81e87c38b0c49d50f5802ce9b6f9b6ac9e",
+  "environment": "local-online-boutique",
+  "checkout_image": "rca-checkout-reconnect:v0.10.5-2",
+  "checkout_image_matched_provider_free_pass": true,
+  "fault": "paymentservice-network-disconnection",
+  "passed": false,
+  "outcome": "rejected",
+  "reason": "completed_supported_child_required_for_recheck",
+  "baseline": {
+    "healthy_components": 12,
+    "component_rounds": 2,
+    "checkout_http": 200,
+    "mock_checkout_steps_passed": 5
+  },
+  "post_fault_checkout_http": [500, 500],
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 1,
+    "approved_maximum": 4,
+    "known_reported_tokens": 2861,
+    "usage_complete": true,
+    "sdk_retries": 0,
+    "first_decision": "read",
+    "first_decision_requests": 3,
+    "child_outcome": "abstained",
+    "child_termination_reason": "provider_admission_exhausted"
+  },
+  "offline_admission_reconstruction": {
+    "next_request_estimated_input_tokens": 7284,
+    "next_request_output_cap": 768,
+    "next_request_reservation": 8052,
+    "local_rolling_token_ceiling": 8000,
+    "admitted_with_empty_window": false,
+    "network_requests": 0
+  },
+  "fresh_recheck": {
+    "ran": false,
+    "freshness_limit_seconds": 30
+  },
+  "execution": {
+    "dispatches": 0,
+    "operation_confirmed": false,
+    "recovery_checkouts": 0
+  },
+  "follow_up": {
+    "guardian_reconnected_endpoint": true,
+    "original_endpoint_ip_preserved": true,
+    "checkout_process_unchanged": true,
+    "fresh_healthy_graph_services": 12,
+    "checkout_http": 200,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitations": [
+    "no-second-provider-request-was-sent",
+    "no-model-handoff-or-recovery-verified",
+    "post-trial-checkout-passed-after-guardian-restoration"
+  ]
+}

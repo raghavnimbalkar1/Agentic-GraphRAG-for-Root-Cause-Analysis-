@@ -150,5 +150,11 @@ strict failure rule. The [provider-free follow-up](../eval/results/verified/2026
 passed all four verification checkouts, a 125.6-second sampled soak and a
 separate post-trial checkout. Checkout was never restarted; the original
 payment address was preserved. This is one physical pass on the opt-in image.
-The earlier real-Groq trial remains failed, and current-image model acceptance
-requires a separate trial.
+The [same-image Groq follow-up](../eval/results/verified/20261211/controlled_workflow_groq_004.json)
+made one actual request. Its second request never reached Groq: offline
+reconstruction measured a reservation of 8,052 tokens against the 8,000-token
+local admission cap. Without a screened child proposal, the workflow did not
+run the fresh recheck, dispatch a repair, or start recovery verification. The
+guardian restored the original endpoint and a mock checkout passed afterward.
+This leaves the real-model acceptance gate open; the 30-second evidence limit
+is unchanged.

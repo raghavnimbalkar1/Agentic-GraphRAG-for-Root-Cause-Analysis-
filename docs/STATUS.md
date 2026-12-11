@@ -366,6 +366,22 @@ the trial. No Groq call or automatic delivery ran. This closes the narrow
 provider-free checkout regression on the opt-in image, not the current-image
 live model gate or the broader M5 acceptance.
 
+### December 11: Groq Handoff on the Verified Checkout Image
+
+The [same-image trial](../eval/results/verified/20261211/controlled_workflow_groq_004.json)
+on `9a50fe8` confirmed a healthy five-step checkout and two healthy component
+rounds before temporarily disconnecting payment. Checkout returned HTTP 500
+twice during the fault. One Groq call returned a read decision and reported
+2,861 tokens. The next decision stopped in local admission. Offline replay
+reconstructed 7,284 estimated input tokens and a 768-token output reservation:
+8,052 against the local 8,000-token cap, too large even in an empty rate window.
+
+No supported child proposal reached handoff. The recheck, approved SOP and
+recovery window did not run. The guardian restored payment's original endpoint;
+the post-trial checkout passed and all 12 fresh graph statuses were healthy.
+This is cleanup, not agent recovery. The trial remains failed. No retry or
+limit change ran, and draft PR #10 remains unmerged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
