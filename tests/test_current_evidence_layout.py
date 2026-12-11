@@ -11,7 +11,7 @@ import pytest
 from agent.shadow import DriverReply, ShadowRunner
 from agent.shadow_context import (CURRENT_EVIDENCE_LAYOUT, EVIDENCE_LAYOUTS, SUPPORTED_EVIDENCE_LAYOUTS,
                                   current_feedback, unpack_view)
-from agent.shadow_protocol import CURRENT_SYSTEM, DECISION_SHAPE_RULES
+from agent.shadow_protocol import CURRENT_SYSTEM, DECISION_SHAPE_RULES, REPLANNING_SYSTEM
 from agent.shadow_provider import GroqShadowDriver
 from core.schemas import ObservationRecord
 from eval.baselines.investigation import FixedProbePolicy
@@ -173,6 +173,21 @@ def test_current_system_is_explicit_about_loss_and_preserves_closed_decision_sha
     assert "not lossless" in CURRENT_SYSTEM and "not this prompt" in CURRENT_SYSTEM
     assert CURRENT_SYSTEM.count(DECISION_SHAPE_RULES) == 1
     assert "paymentservice" not in CURRENT_SYSTEM and "checkoutservice" not in CURRENT_SYSTEM
+
+
+@pytest.mark.usefixtures("mock_harmony_tokenizer")
+@pytest.mark.parametrize("case", ["payment", "unknown-telemetry", "multiple-candidates"])
+def test_compact_instructions_change_no_evidence_or_native_constraints(case, monkeypatch):
+    inputs = dense_inputs(CASES[case][0])
+    _, report, compact = run(inputs)
+    monkeypatch.setattr("agent.shadow.CURRENT_SYSTEM", REPLANNING_SYSTEM)
+    _, reference_report, reference = run(inputs)
+    driver = GroqShadowDriver(SimpleNamespace(max_retries=0, model_name="openai/gpt-oss-120b"), structured=True)
+    assert report["result"] == reference_report["result"]
+    assert report["evidence_assessment"] == reference_report["evidence_assessment"]
+    assert [prompt[-1] for prompt in compact.prompts] == [prompt[-1] for prompt in reference.prompts]
+    for after, before in zip(compact.prompts, reference.prompts, strict=True):
+        assert driver._schema(after) == driver._schema(before)
 
 
 def test_current_layout_relocalizes_across_epochs_without_resetting_budgets():
