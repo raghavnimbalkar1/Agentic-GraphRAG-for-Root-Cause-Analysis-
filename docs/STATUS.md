@@ -267,6 +267,29 @@ path with a synthetic driver, and real subprocess exits during effect and
 verification. The local Docker daemon was unreachable; no current-source live
 fault, inference or recovery was run. M5 remains open and `main` is unchanged.
 
+### December 11: Physical Payment Handoff
+
+One subsequently approved live trial **passed on `265b86f`**. Both independently
+observed private checkouts failed during the owned payment network partition.
+The fixed diagnostic policy localized payment in a completed parent process;
+a separate process then continued from that history and a fresh failed checkout.
+The current child supported the same target. It issued one explicitly approved
+`Payment_Restart_SOP`, with sandbox cleanup and journal linkage confirmed.
+
+Four post-operation checkout confirmations passed around a **120.9-second**
+sampled component window. The first payment readiness sample was degraded and
+is retained. The verifier took **143.8 seconds**, not an MTTR measurement.
+The guardian confirmed that the same owned endpoint was present without having
+to reconnect it. All 12 services were healthy in fresh graph data and a separate
+post-trial checkout passed. No automatic report or new readiness-probe orphan
+was observed. The trial's journal retained its barrier. See the
+[sanitized record](../eval/results/verified/20261211/controlled_workflow_payment.json).
+
+This clears the narrow fixed-policy, operator-controlled payment handoff gate.
+It is not a new Groq result, broad M5 sign-off, or authorization for automatic
+delivery. Multi-case acceptance, worker/dashboard integration and the full
+branch review remain open. `main` was not merged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

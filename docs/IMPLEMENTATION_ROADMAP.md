@@ -458,7 +458,10 @@ checkpointed model runs. It cannot recover an unknown external result or refund
 an allowance. The [operator workflow handoff](CONTROLLED_WORKFLOW.md) connects a
 fresh child diagnosis to one exact approved SOP, a journaled effect and bounded
 recovery verification. It cannot restore or replay a prior effect. Automatic
-worker integration and current-source live acceptance remain open.
+worker integration remains open. A [single live payment trial](../eval/results/verified/20261211/controlled_workflow_payment.json)
+passed on the integrated `265b86f` source using the fixed diagnosis policy.
+This establishes one physical path, not multi-case M5 or a current-source
+model-driven recovery result.
 
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,
 `core/audit.py`, controller operation records and `agent/main.py`.

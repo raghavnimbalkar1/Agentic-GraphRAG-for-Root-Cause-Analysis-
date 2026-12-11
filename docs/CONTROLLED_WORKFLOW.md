@@ -66,4 +66,11 @@ Docker runtime, collector/graph responses, checkout I/O and elapsed clock with
 local fixtures. Separate subprocess controls exit after effect admission and
 during the first checkout verification. A synthetic model driver exercises the
 current call ledger without any provider traffic. This is not a live recovery
-trial or a new model result. Current-source live acceptance remains a gate.
+trial or a new model result.
+
+One later [live payment trial](../eval/results/verified/20261211/controlled_workflow_payment.json)
+passed on `265b86f`: separate-process parent, fresh child, one approved restart,
+four healthy checkout confirmations, 120.9 seconds of sampled stability and
+an independent post-trial baseline check. It used the fixed policy and a
+trial-specific operation journal. Broader physical and model coverage and
+automatic worker/dashboard integration remain distinct acceptance gates.
