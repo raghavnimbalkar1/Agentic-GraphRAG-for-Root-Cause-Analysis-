@@ -11,7 +11,7 @@ from pydantic import AwareDatetime, Field
 
 from agent.evidence_policy import _scope_views
 from core.operation_journal import AttemptIdentity, JournalDenied, OperationJournal
-from core.payment_endpoint import PaymentEndpoint
+from core.payment_endpoint import PaymentEndpoint, PaymentEndpointFailure
 from core.procedure_contracts import BoundProcedurePlan, FrozenModel, PreflightPermissions, ProcedureContract, check_preflight
 from agent.procedure_binding import ProcedureOffer
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
@@ -225,10 +225,12 @@ class ProcedureExecutionGrant:
             self._persist("preparing")
             self._current()
 
-    def finish(self, reason):
+    def finish(self, reason, *, payment_endpoint_failure: PaymentEndpointFailure | None = None):
         with self._issuer._lock:
             if self._event["state"] not in {"operation_confirmed", "effect_uncertain"}:
                 self._event.update(state="not_dispatched", reason=reason)
+                if type(payment_endpoint_failure) is PaymentEndpointFailure:
+                    self._event["payment_endpoint_failure"] = payment_endpoint_failure.value
             self._event["finished_at"] = utc_now().isoformat()
             try:
                 if self._journal_healthy:

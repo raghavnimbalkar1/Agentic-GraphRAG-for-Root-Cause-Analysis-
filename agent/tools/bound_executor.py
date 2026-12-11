@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from agent.procedure_execution import ExecutionDenied, ProcedureExecutionGrant, utc_now
-from core.payment_endpoint import check_payment_reconnect
+from core.payment_endpoint import PaymentEndpointError, PaymentEndpointFailure, check_payment_reconnect
 from core.procedure_contracts import RuntimeIdentity, require_bundled_layout
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.schemas import ObservationRecord
@@ -177,6 +177,7 @@ def execute_bound_procedure(grant, graph):
                 "request_outcome": "rejected", "request_action_dispatched": False}
 
     client, reason = None, "execution_adapter_unavailable_or_failed"
+    payment_endpoint_failure = None
     try:
         from core.config import settings
         from graph.procedure_catalog import capture_procedure_catalog
@@ -219,8 +220,12 @@ def execute_bound_procedure(grant, graph):
                 raise ExecutionDenied("payment_endpoint_binding_expired_or_wrong_operation")
             try:
                 check_payment_reconnect(client, target, endpoint)
-            except Exception as error:
-                raise ExecutionDenied("payment_endpoint_preflight_failed") from error
+            except PaymentEndpointError as error:
+                payment_endpoint_failure = error.category
+                raise ExecutionDenied("payment_endpoint_preflight_failed") from None
+            except Exception:
+                payment_endpoint_failure = PaymentEndpointFailure.INSPECTION_FAILED
+                raise ExecutionDenied("payment_endpoint_preflight_failed") from None
             timeout = min(timeout, grant.remaining_seconds())
         control = ControlSession(client, ROOT / grant.contract.script_path.removeprefix("/"),
                                  grant.plan.target, timeout, payment_endpoint=endpoint)
@@ -242,7 +247,7 @@ def execute_bound_procedure(grant, graph):
         reason = "execution_interrupted"
         raise
     finally:
-        grant.finish(reason)
+        grant.finish(reason, payment_endpoint_failure=payment_endpoint_failure)
         if client is not None:
             try:
                 client.close()

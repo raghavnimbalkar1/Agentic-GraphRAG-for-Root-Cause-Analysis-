@@ -178,3 +178,13 @@ Payment's new diagnosis and recheck passed, but the controller refused its
 payment endpoint preflight before dispatch. The recorded reason does not
 identify the failing subcheck. The later checkout followed guardian
 restoration and is not an agent recovery confirmation.
+
+New pre-dispatch refusals keep the workflow reason
+`payment_endpoint_preflight_failed` and add a fixed
+`operation.payment_endpoint_failure` category to the handoff and the journal
+receipt (available via `operation_review show --include-receipt`). This
+distinguishes an occupied original address, a payment endpoint still attached,
+an invalid network or inventory, and a failed Docker inspection. It retains no
+raw Docker exception or address. The attempt remains `not_dispatched` and the
+review barrier stays in place. The category applies only to new receipts; the
+exact cause of the December 12 refusal is still unknown.

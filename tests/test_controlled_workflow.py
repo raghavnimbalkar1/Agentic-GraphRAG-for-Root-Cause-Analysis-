@@ -147,20 +147,44 @@ def test_completed_parent_through_fresh_child_effect_and_recovery(rehearsal):
     case.graph.update_service_observations.assert_not_called()
 
 
-@pytest.mark.parametrize("condition", ["current", "occupied", "expired"])
-def test_payment_endpoint_binding_through_controlled_handoff(rehearsal, condition):
+@pytest.mark.parametrize("condition,category", [
+    ("current", None),
+    ("occupied", "payment_address_in_use"),
+    ("target_in_inventory", "payment_is_not_detached"),
+    ("attached", "payment_is_not_detached"),
+    ("wrong_network", "payment_endpoint_network_mismatch"),
+    ("invalid_subnet", "payment_endpoint_address_invalid"),
+    ("missing_inventory", "payment_endpoint_inventory_unavailable"),
+    ("malformed_inventory", "payment_endpoint_inventory_invalid"),
+    ("engine_unavailable", "payment_endpoint_inspection_failed"),
+    ("expired", None),
+])
+def test_payment_endpoint_binding_through_controlled_handoff(rehearsal, condition, category):
     case = rehearsal
     case.graph._run.return_value[0]["skill"]["name"] = PAYMENT_RESTART
     target = case.container
     network_id = "b" * 64
     target.attrs["State"] = {"Running": True, "Paused": False}
-    links = target.attrs["NetworkSettings"]["Networks"] = {}
+    links = target.attrs["NetworkSettings"]["Networks"] = {"another-network": {}} if condition == "attached" else {}
     network = case.client.networks.get.return_value
     network.id, network.name = network_id, REGISTRY.network
     network.attrs = {"Driver": "bridge", "EnableIPv6": False,
         "Labels": {"com.docker.compose.network": REGISTRY.network},
         "IPAM": {"Config": [{"Subnet": "172.21.0.0/16", "Gateway": "172.21.0.1"}]},
         "Containers": {"c" * 64: {"IPv4Address": "172.21.0.3/16"}} if condition == "occupied" else {}}
+    private_detail = "DOCKER_PRIVATE_RESPONSE_10.0.0.44"
+    if condition == "target_in_inventory":
+        network.attrs["Containers"][target.id] = {}
+    if condition == "wrong_network":
+        network.id = "d" * 64
+    if condition == "invalid_subnet":
+        network.attrs["IPAM"]["Config"][0]["Subnet"] = private_detail
+    if condition == "missing_inventory":
+        network.attrs.pop("Containers")
+    if condition == "malformed_inventory":
+        network.attrs["Containers"] = {"c" * 64: {"IPv4Address": private_detail}}
+    if condition == "engine_unavailable":
+        network.reload.side_effect = TimeoutError(private_detail)
     saved = PaymentEndpoint(instance_id=target.id, network_id=network_id, ipv4="172.21.0.3",
                            captured_at=case.wall() - timedelta(seconds=600 if condition == "expired" else 1))
 
@@ -183,12 +207,25 @@ def test_payment_endpoint_binding_through_controlled_handoff(rehearsal, conditio
         target.restart.assert_called_once()
         network.connect.assert_called_once_with(target, aliases=["paymentservice"], ipv4_address="172.21.0.3")
         assert case.canary.call_count == 4
+        assert "payment_endpoint_failure" not in result["operation"]
     else:
-        assert result["reason"] == {"occupied": "payment_endpoint_preflight_failed",
-                                    "expired": "invalid_workflow_policy"}[condition], result
+        assert result["reason"] == ("invalid_workflow_policy" if condition == "expired"
+                                     else "payment_endpoint_preflight_failed"), result
         target.restart.assert_not_called()
         network.connect.assert_not_called()
+        network.disconnect.assert_not_called()
         case.canary.assert_not_called()
+        if category is None:
+            assert not case.journal.inspect()
+        else:
+            operation = result["operation"]
+            attempt, = case.journal.inspect(receipt=True)
+            assert result["outcome"] == "operation_review_required"
+            assert attempt["stage"] == "not_dispatched" and not attempt["closed"]
+            assert attempt["receipt"]["payment_endpoint_failure"] == operation["payment_endpoint_failure"] == category
+            assert operation["sandbox_cleaned"] and not operation["action_dispatched"]
+            assert private_detail not in json.dumps([result, attempt])
+            assert run(case, expected_skill=PAYMENT_RESTART, payment_endpoint=saved)["reason"] == "continuation_already_claimed"
 
 
 @pytest.mark.parametrize("flag", ["approve_continuation", "approve_execution", "approve_transaction_probes"])
