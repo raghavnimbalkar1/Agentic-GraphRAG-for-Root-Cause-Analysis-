@@ -322,8 +322,31 @@ endpoint was present, but Docker assigned a different address. All 12 component
 checks were healthy and the homepage returned HTTP 200; neither result proves
 checkout recovery. The trial journal is `not_recovered` and retains its barrier.
 The reason for the checkout timeout is not established. No new fault or repair
-was attempted. Corrected offline regression: 2,141 passed, three opt-in live
-checks skipped. Draft PR #10 remains unmerged.
+was attempted in that trial. Corrected offline regression: 2,141 passed, three
+opt-in live checks skipped. Draft PR #10 remains unmerged.
+
+### December 11: Same-Endpoint Retest
+
+After a checkout-only baseline restart, a fresh five-step mock checkout passed
+before the [same-endpoint trial](../eval/results/verified/20261211/controlled_workflow_groq_003.json)
+on `ff52258`. Two real Groq calls used 9,301 reported tokens. The oldest
+refreshed scoped observation was 5.9 seconds old when the controller dispatched
+one `Payment_Restart_SOP`, within the unchanged 30-second limit. Payment
+reattached at the original address without guardian intervention.
+
+**Recovery did not pass.** The first verification checkout returned HTTP 500
+6.9 seconds after the operation ended, despite healthy component probes. The
+immediate post-trial checkout also failed. Both errors were traced locally to
+checkout's payment gRPC call, whose resolver reported no addresses. A separate
+delayed checkout passed all five steps without another restart. This
+distinguishes payment readiness from checkout client recovery and rules out
+address reassignment as a necessary cause of the reproduced failure. It does
+not retroactively determine the precise cause of every earlier timeout.
+
+The independent guardian confirmed the restored endpoint. All 12 observed
+components were healthy, but the acceptance journal remains `not_recovered`
+with its barrier intact. Offline regression: 2,151 passed, three opt-in live
+checks skipped. No other fault, fallback or automatic delivery ran.
 
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final

@@ -127,3 +127,13 @@ digest, not the address. The snapshot is not model input or a health reading;
 the 30-second evidence limit and end-to-end checkout verification still apply.
 This is an opt-in rehearsal path, not a change to the normal CLI or a general
 network repair feature.
+
+The [same-endpoint Groq trial](../eval/results/verified/20261211/controlled_workflow_groq_003.json)
+confirmed the original address and passed the fresh-evidence gate. Checkout
+still returned HTTP 500. The synchronized local error category identified a
+payment gRPC lookup with no addresses. The [versioned gRPC resolver source](https://github.com/grpc/grpc-go/blob/v1.78.0/internal/resolver/dns/dns_resolver.go)
+shows that a failed resolution uses exponential backoff. This is consistent
+with the delayed successful checkout without another restart. The earlier
+post-restart error was a timeout, so the two symptoms are not treated as
+identical. The verification window remains failed, and the workflow does not
+retry an already-failed checkout to manufacture recovery.

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "ff522589c343ca498a144a1c8e3e70ec837908e7",
+  "environment": "local-online-boutique",
+  "fault": "paymentservice-network-disconnection",
+  "passed": false,
+  "outcome": "not_recovered",
+  "reason": "recovery_transaction_failed",
+  "baseline": {
+    "healthy_components": 12,
+    "checkout_http": 200,
+    "mock_checkout_steps_passed": 5
+  },
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 2,
+    "approved_maximum": 4,
+    "known_reported_tokens": 9301,
+    "usage_complete": true,
+    "sdk_retries": 0,
+    "terminal_reply_after_child_capture_seconds": 64.156
+  },
+  "fresh_recheck": {
+    "outcome": "consistent",
+    "scoped_services": 8,
+    "freshness_limit_seconds": 30,
+    "oldest_scope_observation_at_dispatch_seconds": 5.914,
+    "oldest_independent_preflight_sample_at_dispatch_seconds": 0.297,
+    "journal_linked": true
+  },
+  "execution": {
+    "skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "operation_confirmed": true,
+    "request_sandbox_removed_before_effect": true,
+    "endpoint_snapshot_digest_linked": true,
+    "original_endpoint_ip_preserved": true,
+    "journal_stage": "not_recovered",
+    "trial_barrier_retained": true
+  },
+  "verification": {
+    "healthy_scoped_component_sample_before_checkout": true,
+    "checkout_attempts": 1,
+    "healthy_checkouts": 0,
+    "failed_step": "checkout",
+    "checkout_http": 500,
+    "seconds_from_confirmed_effect_to_checkout_start": 6.924,
+    "local_error_category": "payment-charge-grpc-resolver-returned-no-addresses",
+    "soak_observed_seconds": 0,
+    "recovery_verified": false
+  },
+  "follow_up": {
+    "guardian_confirmed_owned_endpoint_present": true,
+    "guardian_reconnected_endpoint": false,
+    "healthy_collector_components": 12,
+    "immediate_post_trial_checkout_http": 500,
+    "delayed_mock_checkout_http": 200,
+    "delayed_mock_checkout_steps_passed": 5,
+    "additional_service_restarts": 0,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitations": [
+    "same-address-reattachment-did-not-guarantee-client-recovery",
+    "gRPC-resolver-error-confirmed-for-this-run-not-attributed-retroactively-to-all-timeouts",
+    "delayed-operator-check-is-not-a-passing-recovery-window"
+  ]
+}
