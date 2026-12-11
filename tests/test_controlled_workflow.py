@@ -5,10 +5,13 @@ import subprocess
 import sys
 from unittest.mock import Mock
 
+import httpx
 import pytest
 
 from agent import controlled_workflow as workflow, diagnostic_continuation as continuation, procedure_execution
 from agent.shadow import DriverReply
+from agent.shadow_provider import GroqShadowDriver
+from agent.shadow_rate import RollingTokenAdmission
 from agent.tools import bound_executor, recovery_verifier
 from core.config import settings
 from core.health import Observation
@@ -222,6 +225,71 @@ def test_fresh_model_epoch_preserves_ledger_before_dispatch(rehearsal):
     child = next(row for row in case.store.inspect() if row["thread_id"] == result["diagnostic_thread_id"])
     assert child["provider_call_ledger"]["known_reported_tokens"] == 240
     assert child["usage_complete"] and child["provider_call_ledger"]["unresolved_admissions"] == 0
+
+
+@pytest.mark.usefixtures("mock_harmony_tokenizer")
+@pytest.mark.parametrize("scenario", ["success", "rate_limited", "usage_unknown", "expired"])
+def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, scenario):
+    from langchain_openai import ChatOpenAI
+
+    case = rehearsal
+    dispatched = []
+
+    def handle(request):
+        # The network is fully substituted. The real client still builds the
+        # strict request, maps returned usage and applies its no-retry policy.
+        body = json.loads(request.content)
+        assert request.url.host == "api.groq.com"
+        assert body["response_format"]["json_schema"]["strict"] is True
+        child = next(row for row in case.store.inspect() if row["thread_id"] != case.parent)
+        ledger = child["provider_call_ledger"]
+        assert ledger["admissions"] == len(dispatched) + 1
+        assert ledger["unresolved_admissions"] == 1
+        assert not case.client.mock_calls and not case.journal.inspect()
+        dispatched.append(request)
+        if scenario == "rate_limited":
+            return httpx.Response(429, headers={"retry-after": "60"}, json={"error": {
+                "code": "rate_limit_exceeded", "message": "PRIVATE-VENDOR-TEXT"}})
+        decision = json.loads(FixedProbePolicy().complete(body["messages"]).content)
+        if scenario == "expired" and decision["action"] == "propose":
+            case.clock.value += 31
+        response = {"id": "offline", "object": "chat.completion", "created": 0, "model": "openai/gpt-oss-120b",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant",
+                "content": json.dumps({"decision": decision})}}]}
+        if scenario != "usage_unknown":
+            response["usage"] = {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}
+        return httpx.Response(200, json=response)
+
+    with httpx.Client(transport=httpx.MockTransport(handle), trust_env=False) as http:
+        model = ChatOpenAI(model="openai/gpt-oss-120b", api_key="synthetic-test", max_retries=0,
+            base_url="https://api.groq.com/openai/v1", http_client=http, cache=False)
+        rate = RollingTokenAdmission(tokens=8000, minimum_interval=0, clock=case.clock,
+            sleep=Mock(side_effect=AssertionError("Unexpected rate wait")))
+        driver = GroqShadowDriver(model, structured=True, rate_limiter=rate)
+        result = workflow.continue_and_verify(case.origin, case.fresh, driver, case.graph, **case.options, approve_external=True)
+
+    child = next(row for row in case.store.inspect(include_state=True) if row["thread_id"] != case.parent)
+    ledger = child["provider_call_ledger"]
+    assert ledger["unresolved_admissions"] == 0
+    if scenario == "success":
+        assert result["outcome"] == "verified_recovery_window", result["reason"]
+        assert len(dispatched) == ledger["admissions"] == 2
+        assert child["usage_complete"] and ledger["known_reported_tokens"] == 240
+        case.container.restart.assert_called_once()
+        assert case.canary.call_count == 4
+    else:
+        assert result["outcome"] == "rejected" and not result["recovery_verified"]
+        assert not case.journal.inspect() and not case.client.mock_calls and not case.canary.called
+        assert run(case)["reason"] == "continuation_already_claimed"
+        if scenario == "expired":
+            assert len(dispatched) == 2 and child["usage_complete"]
+            assert ledger["known_reported_tokens"] == 240
+            assert child["saved_state"]["result"]["proposal"]["service_id"] == "paymentservice"
+        else:
+            assert len(dispatched) == ledger["admissions"] == ledger["unknown_usage_calls"] == 1
+            assert not child["usage_complete"] and ledger["calls"][0]["usage"] is None
+            assert child["saved_state"]["reason"] == ("provider_rate_limited" if scenario == "rate_limited" else "usage_unknown")
+    assert "PRIVATE-VENDOR-TEXT" not in json.dumps(child)
 
 
 CRASH = """

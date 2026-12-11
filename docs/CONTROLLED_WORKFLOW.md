@@ -74,3 +74,10 @@ four healthy checkout confirmations, 120.9 seconds of sampled stability and
 an independent post-trial baseline check. It used the fixed policy and a
 trial-specific operation journal. Broader physical and model coverage and
 automatic worker/dashboard integration remain distinct acceptance gates.
+
+The model branch also has offline integration controls through the actual
+client adapter with a mocked HTTP transport. They cover a valid reply, a
+provider rate limit, missing usage and a valid proposal that arrives after
+its evidence expires. The last three cannot dispatch a repair. A completed
+diagnostic checkpoint can therefore retain a supported historical proposal
+without having a current candidate eligible for execution.
