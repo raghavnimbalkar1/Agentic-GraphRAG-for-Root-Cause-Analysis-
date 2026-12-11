@@ -290,6 +290,22 @@ It is not a new Groq result, broad M5 sign-off, or authorization for automatic
 delivery. Multi-case acceptance, worker/dashboard integration and the full
 branch review remain open. `main` was not merged.
 
+### December 11: Live Groq Recheck Attempt
+
+The initial [live Groq handoff](../eval/results/verified/20261211/controlled_workflow_groq_001.json)
+on `4d87fca` failed before repair. Two Groq calls returned 9,018 reported tokens,
+and a later failed checkout and component measurements supplied a fresh
+capture. The recheck compared the capture cutoff with a clock sampled after
+serialization and rejected it as `recheck_cutoff_behind_clock`. No SOP or
+recovery verification ran. The guardian reconnected payment; all 12 services
+returned to healthy and a post-trial checkout passed. This is guardian
+restoration, not an agent recovery.
+
+The correction charges capture age against the current evidence lifetime and
+does not extend the 30-second limit. Offline controls cover a delayed capture
+that remains current and rejection when that delay consumes the remaining
+freshness. Live acceptance requires a separate trial of the corrected code.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

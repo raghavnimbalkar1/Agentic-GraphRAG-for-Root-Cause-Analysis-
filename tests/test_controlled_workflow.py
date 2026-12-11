@@ -344,6 +344,8 @@ def refresh_capture(case, floor, *, change=None):
         # Make only this newer captured transaction visible to the executor's
         # independent live-context query in the offline test.
         (settings.audit_dir / "evidence.sqlite").write_bytes(path.read_bytes())
+    if change == "capture_io_lag":
+        case.clock.value += 1.2
     if change == "expired_capture":
         case.clock.value += 31
     if change == "callback_timeout":
@@ -388,13 +390,20 @@ def test_refreshed_evidence_cannot_extend_the_thirty_second_effect_limit(rehears
     observe = workflow._observe_target
 
     def expired(*args):
-        case.clock.value += 30
+        case.clock.value += 28
         return observe(*args)
 
     monkeypatch.setattr(workflow, "_observe_target", expired)
-    result = run(case, refresh_evidence=lambda floor: refresh_capture(case, floor))
+    result = run(case, refresh_evidence=lambda floor: refresh_capture(case, floor, change="capture_io_lag"))
     assert result["evidence_recheck"]["outcome"] == "consistent" and result["outcome"] == "rejected"
     assert not case.journal.inspect() and not case.container.restart.called and not case.canary.called
+
+
+def test_recheck_accepts_a_current_capture_cutoff_recorded_before_disk_write_returns(rehearsal):
+    case = rehearsal
+    result = run(case, refresh_evidence=lambda floor: refresh_capture(case, floor, change="capture_io_lag"))
+    assert result["outcome"] == "verified_recovery_window", result["reason"]
+    case.container.restart.assert_called_once()
 
 
 CRASH = """

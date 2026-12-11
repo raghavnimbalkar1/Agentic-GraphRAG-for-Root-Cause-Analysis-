@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "4d87fca2a1a25c8f7ead6636a0a2b19838af61c9",
+  "environment": "local-online-boutique",
+  "fault": "paymentservice-network-disconnection",
+  "passed": false,
+  "outcome": "rejected_before_repair",
+  "reason": "recheck_cutoff_behind_clock",
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 2,
+    "approved_maximum": 4,
+    "known_reported_tokens": 9018,
+    "usage_complete": true,
+    "sdk_retries": 0
+  },
+  "observations": {
+    "fixed_policy_parent_completed": true,
+    "new_post_model_failed_checkout_captured": true,
+    "post_model_capture_rejected_before_sop_selection": true,
+    "private_checkouts_observed": 5,
+    "recovery_verification_checkouts": 0
+  },
+  "execution": {"approved_sop_dispatched": false, "recovery_verified": false},
+  "baseline_restoration": {
+    "guardian_reconnected_endpoint": true,
+    "healthy_services": 12,
+    "post_trial_private_checkout_healthy": true,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitation": "Live Groq returned, but a capture-cutoff timing check rejected the handoff. Guardian restoration is not an agent repair."
+}

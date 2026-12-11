@@ -230,7 +230,7 @@ class ReplanningInvestigation:
                 event["incident_budget"] = self.budget.snapshot()
             return deepcopy(event)
 
-    def recheck_candidate(self, inputs: FrozenInputs, *, candidate_revision: str, observed_after=None):
+    def recheck_candidate(self, inputs: FrozenInputs, *, candidate_revision: str, observed_after=None, checked_at=None):
         """One explicit local recheck per latest candidate; no model, probe or executor.
 
         A receipt is separate from the historical proposal and can never revive it.
@@ -260,7 +260,18 @@ class ReplanningInvestigation:
                 origin, epoch_started = self._candidate_origins[len(self._candidates) - 1]
                 if inputs.source_kind != self._source_kind or inputs.schema_version != self._schema_version:
                     raise ReplanRejected("input_profile_changed")
-                if inputs.as_of <= origin.as_of or inputs.as_of < origin.as_of + timedelta(seconds=started - epoch_started):
+                capture_age = 0.0
+                if observed_after is not None:
+                    # A retained capture closes its cutoff before serialization.
+                    # Charge that lag rather than requiring capture in the future.
+                    if (checked_at is None or checked_at.tzinfo is None or observed_after.tzinfo is None
+                            or not origin.as_of <= observed_after < inputs.as_of <= checked_at):
+                        raise ReplanRejected("post_diagnosis_cutoff_invalid")
+                    capture_age = (checked_at - inputs.as_of).total_seconds()
+                elif checked_at is not None:
+                    raise ReplanRejected("post_diagnosis_cutoff_invalid")
+                if (inputs.as_of <= origin.as_of or (observed_after is None
+                        and inputs.as_of < origin.as_of + timedelta(seconds=started - epoch_started))):
                     raise ReplanRejected("recheck_cutoff_behind_clock")
                 old_topology = origin.topology.model_dump(exclude={"captured_at"})
                 if (inputs.topology.model_dump(exclude={"captured_at"}) != old_topology
@@ -299,12 +310,13 @@ class ReplanningInvestigation:
                     event.update(outcome="rejected", reason="incident_stopped")
                 elif event["outcome"] == "consistent":
                     until = datetime.fromisoformat(event["report"]["valid_until"])
-                    remaining = (until - inputs.as_of).total_seconds() - (self._clock() - started)
+                    lifetime = (until - inputs.as_of).total_seconds() - capture_age
+                    remaining = lifetime - (self._clock() - started)
                     if remaining <= 0:
                         event.update(outcome="rejected", reason="freshness_expired")
                     else:
                         self._current_recheck = len(self._rechecks) - 1
-                        self._recheck_until = started + (until - inputs.as_of).total_seconds()
+                        self._recheck_until = started + lifetime
                         self._recheck_inputs = (inputs, started)
             except (ValueError, TypeError, AttributeError, OSError, sqlite3.Error) as error:
                 event.update(outcome="rejected", reason=str(error) if isinstance(error, ReplanRejected)

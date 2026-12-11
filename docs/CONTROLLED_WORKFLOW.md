@@ -96,6 +96,8 @@ The callback can wait for new evidence within a 75-second cooperative bound;
 this does not extend any observation's 30-second lifetime or reset any diagnostic
 budget. The recheck has its existing separate read bound. It makes no model
 call, cannot select a different target, and does not restore the old candidate.
+Time spent writing and returning a capture counts against the lifetime of its
+observations; the capture cutoff is not relabeled as the time the recheck starts.
 If opted in, it is mandatory: missing, changed, unknown or expired evidence
 stops the workflow with no fallback to the child bundle. The operation journal
 links the child to the fresh capture and recheck report digests. The caller

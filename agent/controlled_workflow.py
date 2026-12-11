@@ -116,7 +116,8 @@ def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workf
                     raise
                 except Exception:
                     raise ExecutionDenied("post_diagnosis_capture_unavailable") from None
-                receipt = controller.recheck_candidate(inputs, candidate_revision=candidate["revision"], observed_after=floor)
+                receipt = controller.recheck_candidate(inputs, candidate_revision=candidate["revision"], observed_after=floor,
+                                                       checked_at=now)
                 outcome["evidence_recheck"] = receipt
                 if receipt["outcome"] != "consistent":
                     return {**outcome, "reason": receipt["reason"]}
