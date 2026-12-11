@@ -53,10 +53,13 @@ def factory(monkeypatch, tmp_path):
         target, status = options.get("binding", policy.bindings[0])
         measurement = {"HIGH_CPU": {"cpu_percent": 95}, "DISK_PRESSURE": {"bytes": 110000000},
                        "OOM_KILLED": {"maxmemory": 1024}, "POOL_EXHAUSTION": {"clients": 80}}.get(status, {})
-        origin = inputs(statuses={target: status}, measurements={target: measurement})
+        failed_step = options.get("failed_step", "checkout")
+        origin = inputs(statuses={target: status}, measurements={target: measurement}, failed_step=failed_step)
         data = origin.model_dump(mode="json")
         data["source_kind"] = "synthetic" if synthetic else "retained-observation"
         edges = [["checkoutservice", target]] if target != "checkoutservice" else [["checkoutservice", "paymentservice"]]
+        if failed_step == "add_cart":
+            edges = [["checkoutservice", "cartservice"], ["cartservice", "redis-cart"]]
         export = {"services": list(REGISTRY.by_name), "edges": edges}
         data["topology"] = declared_topology(export, captured_at=origin.as_of).model_dump(mode="json")
         origin = FrozenInputs.model_validate(data)
@@ -71,7 +74,7 @@ def factory(monkeypatch, tmp_path):
         if refreshed:
             clock.value += 60
             fresh = inputs(index=1, previous=origin, statuses={target: status},
-                           measurements={target: measurement}, offset=60)
+                           measurements={target: measurement}, offset=60, failed_step=failed_step)
             data = fresh.model_dump(mode="json")
             data["source_kind"] = "retained-observation"
             data["topology"] = declared_topology(export, captured_at=fresh.as_of).model_dump(mode="json")

@@ -31,13 +31,18 @@ from tests.test_bound_recovery import application, CONTEXT, READ_COMPONENTS
 from tests.test_procedure_binding import inputs
 
 
-@pytest.fixture
-def rehearsal(factory, monkeypatch, tmp_path):
-    case = factory(binding=("paymentservice", "CONNECTION_REFUSED"))
+def _rehearsal(factory, monkeypatch, tmp_path, *, redis=False):
+    case = factory("redis/restart.sh", binding=("redis-cart", "OOM_KILLED"), failed_step="add_cart") if redis else (
+        factory(binding=("paymentservice", "CONNECTION_REFUSED")))
+    case.condition = "OOM_KILLED" if redis else "CONNECTION_REFUSED"
+    case.failed_step = "add_cart" if redis else "checkout"
+    case.measurements = {case.target: next(row.payload["measurements"] for row in case.origin.records
+        if row.kind == "component" and row.payload["service_id"] == case.target)} if redis else {}
     origin = case.origin
     case.clock.value += 5
     export = case.graph.get_dependency_topology.return_value
-    fresh = inputs(index=1, previous=origin, statuses={"paymentservice": "CONNECTION_REFUSED"})
+    fresh = inputs(index=1, previous=origin, statuses={case.target: case.condition},
+                   measurements=case.measurements, failed_step=case.failed_step)
     fresh = FrozenInputs.model_validate({**fresh.model_dump(mode="json"), "source_kind": "retained-observation",
         "topology": declared_topology(export, captured_at=fresh.as_of).model_dump(mode="json")})
     monkeypatch.setattr(continuation, "utc_now", case.wall)
@@ -59,7 +64,7 @@ def rehearsal(factory, monkeypatch, tmp_path):
     case.parent = started["thread_id"]
     case.parent_digest = case.store.load_controller(case.parent)["digest"]
     case.options = dict(parent_thread_id=case.parent, workflow_database=case.path, operation_journal=case.journal,
-        expected_target="paymentservice", expected_skill="Reviewed_SOP", permissions=case.permissions, clock=case.clock,
+        expected_target=case.target, expected_skill="Reviewed_SOP", permissions=case.permissions, clock=case.clock,
         approve_continuation=True, approve_execution=True, approve_transaction_probes=True)
     monkeypatch.setattr(procedure_execution, "_operation_journal", Mock(side_effect=AssertionError("Wrong journal")))
     monkeypatch.setattr(workflow, "utc_now", case.wall)
@@ -101,6 +106,11 @@ def rehearsal(factory, monkeypatch, tmp_path):
     with materialize(fresh) as path:
         monkeypatch.setattr(settings, "audit_dir", path.parent)
         yield case
+
+
+@pytest.fixture
+def rehearsal(factory, monkeypatch, tmp_path, request):
+    yield from _rehearsal(factory, monkeypatch, tmp_path, redis=getattr(request, "param", "payment") == "redis")
 
 
 def run(case, **overrides):
@@ -275,11 +285,17 @@ def test_fresh_model_epoch_preserves_ledger_before_dispatch(rehearsal):
 
 
 @pytest.mark.usefixtures("mock_harmony_tokenizer")
-@pytest.mark.parametrize("scenario", ["success", "rate_limited", "usage_unknown", "expired", "expired_then_refreshed"])
+@pytest.mark.parametrize("rehearsal,scenario", [
+    ("payment", "success"), ("payment", "rate_limited"), ("payment", "usage_unknown"), ("payment", "expired"),
+    ("payment", "expired_then_refreshed"), ("redis", "expired_then_refreshed"), ("redis", "expired"),
+], indirect=["rehearsal"])
 def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, scenario):
     from langchain_openai import ChatOpenAI
 
     case = rehearsal
+    if case.target == "redis-cart":
+        case.graph._run.return_value[0]["skill"]["name"] = "Redis_Restart_SOP"
+        case.options["expected_skill"] = "Redis_Restart_SOP"
     dispatched = []
 
     def handle(request):
@@ -324,7 +340,8 @@ def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, sc
         result = workflow.continue_and_verify(case.origin, case.fresh, driver, case.graph, **case.options, approve_external=True,
             refresh_evidence=refresh if scenario in {"expired_then_refreshed", "rate_limited", "usage_unknown"} else None)
 
-    child = next(row for row in case.store.inspect(include_state=True) if row["thread_id"] != case.parent)
+    child = next((row for row in case.store.inspect(include_state=True) if row["thread_id"] != case.parent), None)
+    assert child is not None, result["reason"]
     ledger = child["provider_call_ledger"]
     assert ledger["unresolved_admissions"] == 0
     if scenario in {"success", "expired_then_refreshed"}:
@@ -342,6 +359,9 @@ def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, sc
             assert receipt["workflow_link"]["child_input_digest"] == case.fresh.digest
             assert receipt["workflow_link"]["recheck"]["input_digest"] == recheck["input_digest"]
             assert receipt["workflow_link"]["recheck"]["report_digest"] == evidence_digest(recheck["report"])
+            if case.target == "redis-cart":
+                assert result["recovery"]["scope"] == ["cartservice", "redis-cart"]
+                assert result["recovery"]["skill_name"] == "Redis_Restart_SOP"
     else:
         refresh.assert_not_called()
         assert result["outcome"] == "rejected" and not result["recovery_verified"]
@@ -350,7 +370,7 @@ def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, sc
         if scenario == "expired":
             assert len(dispatched) == 2 and child["usage_complete"]
             assert ledger["known_reported_tokens"] == 240
-            assert child["saved_state"]["result"]["proposal"]["service_id"] == "paymentservice"
+            assert child["saved_state"]["result"]["proposal"]["service_id"] == case.target
         else:
             assert len(dispatched) == ledger["admissions"] == ledger["unknown_usage_calls"] == 1
             assert not child["usage_complete"] and ledger["calls"][0]["usage"] is None
@@ -362,7 +382,7 @@ def refresh_capture(case, floor, *, change=None):
     case.clock.value += 5
     cutoff = case.wall()
     item = inputs(index=2, offset=(cutoff - case.origin.as_of).total_seconds(), previous=case.fresh,
-                  statuses={"paymentservice": "CONNECTION_REFUSED"})
+                  statuses={case.target: case.condition}, measurements=case.measurements, failed_step=case.failed_step)
     data = item.model_dump(mode="json")
     data["source_kind"] = "retained-observation"
     export = case.graph.get_dependency_topology.return_value
@@ -456,10 +476,10 @@ CRASH = """
 import os, sys
 from pathlib import Path
 from pytest import MonkeyPatch
-from tests.test_controlled_workflow import factory, rehearsal, run
+from tests.test_controlled_workflow import _rehearsal, factory, run
 root, phase = Path(sys.argv[1]), sys.argv[2]
 mp = MonkeyPatch()
-fixture = rehearsal.__wrapped__(factory.__wrapped__(mp, root), mp, root)
+fixture = _rehearsal(factory.__wrapped__(mp, root), mp, root)
 case = next(fixture)
 if phase == 'effect':
     case.container.restart.side_effect = lambda **kwargs: os._exit(61)
