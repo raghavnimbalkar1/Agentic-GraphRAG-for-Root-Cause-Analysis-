@@ -1,7 +1,7 @@
 # Opt-in: the unmodified v0.10.5 images remain the base stack.
 services:
   checkoutservice:
-    image: rca-checkout-reconnect:v0.10.5-1
+    image: rca-checkout-reconnect:v0.10.5-2
     pull_policy: never
     build:
       context: checkout-reconnect

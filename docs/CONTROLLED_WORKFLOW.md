@@ -137,3 +137,14 @@ with the delayed successful checkout without another restart. The earlier
 post-restart error was a timeout, so the two symptoms are not treated as
 identical. The verification window remains failed, and the workflow does not
 retry an already-failed checkout to manufacture recovery.
+
+The opt-in [checkout reconnect image](../simulation/README.md#opt-in-checkout-reconnect)
+treats the single-replica payment hostname as a transport dial target. The
+[redial-only physical rehearsal](../eval/results/verified/20261211/checkout_reconnect_fixed_001.json)
+still failed its first verification checkout: payment returned gRPC
+`Unavailable` with a connection reset, rather than an empty DNS result. The
+post-trial checkout succeeded without restarting checkout. The follow-up
+image adds a bounded read-only check on checkout's own payment channel before
+charging. It does not retry a submitted charge or change the verifier's
+strict failure rule. A successful loopback regression does not establish live
+recovery on that follow-up image.

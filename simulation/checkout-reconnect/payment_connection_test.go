@@ -7,12 +7,61 @@ import (
 	"testing"
 	"time"
 
+	pb "github.com/GoogleCloudPlatform/microservices-demo/src/checkoutservice/genproto"
 	"golang.org/x/net/dns/dnsmessage"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
 )
+
+type observedPayment struct {
+	pb.UnimplementedPaymentServiceServer
+	charges atomic.Int32
+}
+
+func (p *observedPayment) Charge(context.Context, *pb.ChargeRequest) (*pb.ChargeResponse, error) {
+	p.charges.Add(1)
+	return nil, status.Error(codes.Unavailable, "simulated ambiguous charge result")
+}
+
+func TestChargeWaitsForSameChannelHealthAndNeverReplays(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payment := &observedPayment{}
+	hc := health.NewServer()
+	hc.SetServingStatus("", healthpb.HealthCheckResponse_NOT_SERVING)
+	server := grpc.NewServer()
+	pb.RegisterPaymentServiceServer(server, payment)
+	healthpb.RegisterHealthServer(server, hc)
+	go server.Serve(listener)
+	defer server.Stop()
+
+	conn, err := newPaymentConn(listener.Addr().String(), &net.Dialer{Timeout: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	_, err = chargePayment(ctx, conn, &pb.ChargeRequest{})
+	if err == nil || payment.charges.Load() != 0 {
+		t.Fatalf("charge dispatched before a serving payment check: %v", err)
+	}
+
+	hc.SetServingStatus("", healthpb.HealthCheckResponse_SERVING)
+	readyCtx, done := context.WithTimeout(context.Background(), 3*time.Second)
+	defer done()
+	_, err = chargePayment(readyCtx, conn, &pb.ChargeRequest{})
+	if status.Code(err) != codes.Unavailable || payment.charges.Load() != 1 {
+		t.Fatalf("expected one failed charge, no replay; got %d calls, %v", payment.charges.Load(), err)
+	}
+}
 
 func TestPaymentChannelRecoversAfterMissingDNSRecord(t *testing.T) {
 	dns, err := net.ListenPacket("udp4", "127.0.0.1:0")

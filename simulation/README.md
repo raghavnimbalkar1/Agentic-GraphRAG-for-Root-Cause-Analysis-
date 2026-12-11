@@ -37,8 +37,9 @@ trigger repairs; enable it only after the [operations checks](../docs/OPERATIONS
 The stock v0.10.5 checkout may continue failing payment calls after Docker DNS
 has restored the endpoint. The optional checkout image keeps the existing
 payment gRPC channel but resolves the hostname on each transport dial, using
-short, bounded reconnect backoff. It does not add payment RPC retries or modify
-the recovery verifier. The build uses a pinned upstream checkout commit,
+short, bounded reconnect backoff. Before charging, checkout checks payment
+health over that same channel for at most six seconds (or its caller's remaining
+deadline). It does not replay a charge or modify the recovery verifier. The build uses a pinned upstream checkout commit,
 applies the payment-only patch and tests a missing/restored DNS record on
 loopback before packaging the binary. This option is for the single-replica
 Compose testbed, not a multi-endpoint production load-balancing policy.

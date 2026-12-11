@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "provider-free-checkout-reconnect-development-rehearsal",
+  "date_utc": "2026-12-11",
+  "source_revision": "d7b5ba26cd6bbaee31f5a72d51ed9815db76c608",
+  "candidate": "checkout-transport-redial-only",
+  "environment": "local-online-boutique",
+  "preflight_attempt": {
+    "outcome": "stopped_before_fault",
+    "reason": "manifest-list-digest-differs-from-image-config-digest",
+    "faults": 0,
+    "repairs": 0
+  },
+  "baseline_checkout_http": 200,
+  "fault": "paymentservice-network-disconnection",
+  "actual_groq_calls": 0,
+  "post_fault_checkout_timeouts": 3,
+  "fresh_recheck": {
+    "outcome": "consistent",
+    "scoped_services": 8,
+    "freshness_limit_seconds": 30,
+    "oldest_scope_observation_at_dispatch_seconds": 5.583,
+    "journal_linked": true
+  },
+  "execution": {
+    "skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "operation_confirmed": true,
+    "request_sandbox_removed_before_effect": true,
+    "original_endpoint_ip_preserved": true,
+    "checkout_process_unchanged": true,
+    "guardian_reconnected_endpoint": false
+  },
+  "passed": false,
+  "outcome": "not_recovered",
+  "verification": {
+    "checkout_attempts": 1,
+    "checkout_http": 500,
+    "checkout_start_after_effect_seconds": 7.098,
+    "checkout_step_duration_seconds": 5.326,
+    "error_category": "payment-grpc-unavailable-connection-reset",
+    "soak_observed_seconds": 0,
+    "trial_barrier_retained": true
+  },
+  "follow_up": {
+    "checkout_http": 200,
+    "checkout_start_after_effect_seconds": 23.225,
+    "fresh_healthy_graph_services": 12,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false
+}
