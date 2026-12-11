@@ -306,6 +306,25 @@ does not extend the 30-second limit. Offline controls cover a delayed capture
 that remains current and rejection when that delay consumes the remaining
 freshness. Live acceptance requires a separate trial of the corrected code.
 
+### December 11: Corrected Live Groq Recheck
+
+The [one bounded retest](../eval/results/verified/20261211/controlled_workflow_groq_002.json)
+on `087e199` passed the fresh-evidence gate, but **did not verify recovery**.
+The model used two calls (9,043 reported tokens); its terminal reply followed
+the child capture cutoff by 63.2 seconds. The new evidence agreed with the
+diagnosis and the oldest scoped sample was 7.7 seconds old at dispatch. The
+journal linked that recheck and recorded one confirmed `Payment_Restart_SOP`.
+
+The first verification checkout timed out after the components reported
+healthy. The application also timed out during the immediate baseline check
+and a separate delayed mock checkout. The guardian confirmed the owned
+endpoint was present, but Docker assigned a different address. All 12 component
+checks were healthy and the homepage returned HTTP 200; neither result proves
+checkout recovery. The trial journal is `not_recovered` and retains its barrier.
+The reason for the checkout timeout is not established. No new fault or repair
+was attempted. Corrected offline regression: 2,141 passed, three opt-in live
+checks skipped. Draft PR #10 remains unmerged.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "087e199e0d136a43008c363200d5fa2dd8c2fd71",
+  "environment": "local-online-boutique",
+  "fault": "paymentservice-network-disconnection",
+  "passed": false,
+  "outcome": "not_recovered",
+  "reason": "recovery_transaction_failed",
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 2,
+    "approved_maximum": 4,
+    "known_reported_tokens": 9043,
+    "usage_complete": true,
+    "sdk_retries": 0,
+    "terminal_reply_after_child_capture_seconds": 63.188
+  },
+  "fresh_recheck": {
+    "outcome": "consistent",
+    "scoped_services": 8,
+    "freshness_limit_seconds": 30,
+    "oldest_scope_observation_at_dispatch_seconds": 7.652,
+    "journal_linked": true
+  },
+  "execution": {
+    "skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "operation_confirmed": true,
+    "request_sandbox_removed_before_effect": true,
+    "journal_stage": "not_recovered",
+    "trial_barrier_retained": true
+  },
+  "verification": {
+    "healthy_scoped_component_sample_before_checkout": true,
+    "checkout_attempts": 1,
+    "healthy_checkouts": 0,
+    "failed_step": "checkout",
+    "failure_kind": "TimeoutException",
+    "soak_observed_seconds": 0,
+    "recovery_verified": false
+  },
+  "follow_up": {
+    "guardian_confirmed_owned_endpoint_present": true,
+    "guardian_reconnected_endpoint": false,
+    "original_endpoint_ip_preserved": false,
+    "healthy_collector_components": 12,
+    "storefront_homepage_http": 200,
+    "immediate_and_separate_delayed_checkouts": "timed_out",
+    "application_baseline_confirmed": false,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitations": [
+    "recheck-and-operation-succeeded-but-end-to-end-recovery-did-not",
+    "component-health-and-endpoint-attachment-do-not-prove-checkout-health",
+    "changed-endpoint-address-is-an-observation-not-a-proven-cause"
+  ]
+}

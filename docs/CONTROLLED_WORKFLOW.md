@@ -102,3 +102,8 @@ If opted in, it is mandatory: missing, changed, unknown or expired evidence
 stops the workflow with no fallback to the child bundle. The operation journal
 links the child to the fresh capture and recheck report digests. The caller
 must retain the sanitized capture and returned recheck receipt for audit.
+
+The [corrected physical Groq trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json)
+passed this freshness gate and completed one approved restart. The independent
+checkout timed out, so the result remains `not_recovered`; the successful
+recheck is not end-to-end recovery acceptance.
