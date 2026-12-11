@@ -348,6 +348,24 @@ components were healthy, but the acceptance journal remains `not_recovered`
 with its barrier intact. Offline regression: 2,151 passed, three opt-in live
 checks skipped. No other fault, fallback or automatic delivery ran.
 
+### December 11: Checkout Reconnect Follow-Up
+
+An opt-in simulator image resolves the payment name on transport dial rather
+than relying on the stock channel's DNS resolver state. The
+[redial-only rehearsal](../eval/results/verified/20261211/checkout_reconnect_fixed_001.json)
+still failed its first verification checkout with a payment connection reset.
+The next image also checks payment health through checkout's existing client,
+with a six-second bound before a charge is submitted and no charge replay.
+
+One [fixed-policy physical trial](../eval/results/verified/20261211/checkout_reconnect_fixed_002.json)
+on `0220e61` passed: healthy baseline, three failed post-fault checkouts,
+fresh recheck (oldest scope sample **8.5 seconds** at dispatch), one payment
+restart, four healthy verification checkouts, **125.6 seconds** of sampled
+stability and 12 fresh healthy Neo4j statuses. Checkout did not restart during
+the trial. No Groq call or automatic delivery ran. This closes the narrow
+provider-free checkout regression on the opt-in image, not the current-image
+live model gate or the broader M5 acceptance.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -146,5 +146,9 @@ still failed its first verification checkout: payment returned gRPC
 post-trial checkout succeeded without restarting checkout. The follow-up
 image adds a bounded read-only check on checkout's own payment channel before
 charging. It does not retry a submitted charge or change the verifier's
-strict failure rule. A successful loopback regression does not establish live
-recovery on that follow-up image.
+strict failure rule. The [provider-free follow-up](../eval/results/verified/20261211/checkout_reconnect_fixed_002.json)
+passed all four verification checkouts, a 125.6-second sampled soak and a
+separate post-trial checkout. Checkout was never restarted; the original
+payment address was preserved. This is one physical pass on the opt-in image.
+The earlier real-Groq trial remains failed, and current-image model acceptance
+requires a separate trial.
