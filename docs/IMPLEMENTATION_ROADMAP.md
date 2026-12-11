@@ -460,8 +460,12 @@ fresh child diagnosis to one exact approved SOP, a journaled effect and bounded
 recovery verification. It cannot restore or replay a prior effect. Automatic
 worker integration remains open. A [single live payment trial](../eval/results/verified/20261211/controlled_workflow_payment.json)
 passed on the integrated `265b86f` source using the fixed diagnosis policy.
-This establishes one physical path, not multi-case M5 or a current-source
-model-driven recovery result.
+Later bounded Groq trials verified payment and Redis recovery on the local
+testbed, including a [passing payment repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json).
+An earlier payment repeat was refused before the effect and remains a failure.
+The dashboard now reads the default journal without writing or exposing raw
+receipts. The sibling delivery worker is not wired to controlled mutation;
+these records do not establish unattended recovery or broad M5 acceptance.
 
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,
 `core/audit.py`, controller operation records and `agent/main.py`.

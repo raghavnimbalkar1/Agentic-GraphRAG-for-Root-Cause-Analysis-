@@ -426,6 +426,28 @@ successful checkout. The Redis telemetry label `OOM_KILLED` represents a
 measured cap, not a kernel kill. The two-case gate did not pass; do not report
 payment recovery as repeatable or merge draft PR #10 on this evidence.
 
+### December 12: Payment Diagnostic Repeat and Operator View
+
+The [diagnostic repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json)
+on `14f9537` passed on the same checkout image. Two uncached Groq calls
+reported 8,602 tokens. The workflow rejected an unsupported initial
+abstention, collected the declared scope and screened the subsequent payment
+proposal. The fresh recheck supplied 13.4-second-old evidence at the oldest
+scoped observation. One approved restart preserved the original address, all
+four verification checkouts passed, and sampled stability lasted 125.3 seconds.
+The guardian did not reconnect payment. Final checkout and all 12 graph
+statuses were healthy. The previous failed repeat remains failed, and its
+endpoint refusal was not reproduced or explained.
+
+The dashboard now provides a read-only Controlled operations view on the
+default journal. It separates uncertain effects, confirmed operations and
+verified recovery, labels retained barriers, and shows allowlisted payment
+preflight reasons without exposing raw receipts. No dispatch, acknowledgement
+or retry control is available. Offline: 2,171 tests passed, three opt-in checks
+skipped; Streamlit inspection also rendered a temporary copy of the actual
+trial journal without mutation. Worker integration and broader repeatability
+remain open; no merge to `main`.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

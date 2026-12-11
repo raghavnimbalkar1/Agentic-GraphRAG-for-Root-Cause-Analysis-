@@ -41,6 +41,7 @@ from dashboard.components import rca_report            # noqa: E402
 from dashboard.components import agent_log             # noqa: E402
 from dashboard.components import skill_graph           # noqa: E402
 from dashboard.components import comparison            # noqa: E402
+from dashboard.components import controlled_operations # noqa: E402
 from dashboard.components import symptoms              # noqa: E402
 from dashboard.components import overview              # noqa: E402
 from dashboard import theme                            # noqa: E402
@@ -874,6 +875,8 @@ def main() -> None:
             st.Page(lambda: _graph_page(tab_live_console), title="Incident console",
                     icon=":material/emergency_home:", url_path="console"),
             st.Page(tab_history, title="Incident history", icon=":material/receipt_long:", url_path="incidents"),
+            st.Page(controlled_operations.render, title="Controlled operations", icon=":material/fact_check:",
+                    url_path="controlled-operations"),
         ],
         "Knowledge": [
             st.Page(lambda: _graph_page(tab_architecture), title="Dual graph", icon=":material/hub:", url_path="graphs"),
@@ -895,6 +898,7 @@ def main() -> None:
         "Transaction symptoms": "Checkout observations, component evidence and symptom episodes",
         "Incident console": "Controlled scenarios and live incident outcomes",
         "Incident history": "Retained RCA reports and verification evidence",
+        "Controlled operations": "Journaled attempts and review status",
         "Dual graph": "Infrastructure dependencies and approved remediation procedures",
         "Evaluation": "Versioned experiments, source artifacts and measured outcomes",
         "Baseline comparisons": "Controlled localization across graph and text baselines",
@@ -902,7 +906,8 @@ def main() -> None:
     }
     theme.page_header("Operations overview" if page.title == "Overview" else page.title,
                       section, subtitles[page.title], settings.llm_provider.value, settings.llm_model)
-    render_header()
+    if page.title != "Controlled operations":
+        render_header()
     page.run()
 
 

@@ -188,3 +188,8 @@ an invalid network or inventory, and a failed Docker inspection. It retains no
 raw Docker exception or address. The attempt remains `not_dispatched` and the
 review barrier stays in place. The category applies only to new receipts; the
 exact cause of the December 12 refusal is still unknown.
+
+The [new diagnostic repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json)
+passed without triggering a refusal. The earlier failure stays in the batch
+record. The read-only dashboard view summarizes the default journal, but
+does not read isolated trial journals or initiate review, cleanup, or repair.

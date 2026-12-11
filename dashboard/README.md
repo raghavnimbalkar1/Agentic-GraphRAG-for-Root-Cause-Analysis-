@@ -24,13 +24,15 @@ without Neo4j.
 | Transaction symptoms | Read-only checkout history, symptom episodes, component/resource windows, freshness and evidence IDs |
 | Incident console | Observations, controlled fault triggers and incident evidence |
 | Incident history | Reports addressed by collector incident ID |
+| Controlled operations | Read-only attempt stage, review barrier and allowlisted preflight reason |
 | Dual graph | Infrastructure/skill graph selector and procedure catalog |
 | Evaluation | Versioned experiment records and labeled historical results |
 | Baseline comparisons | Isolated, explicitly invoked model comparisons |
 | Autonomy runs | Collector-driven campaign outcomes and denominators |
 
 Navigation renders only the selected page. Direct URLs include `/transactions`,
-`/console`, `/incidents`, `/graphs`, `/evaluation`, `/comparisons` and `/autonomy`.
+`/console`, `/incidents`, `/controlled-operations`, `/graphs`, `/evaluation`,
+`/comparisons` and `/autonomy`.
 The overview renders without opening a graph connection. Its dependency map uses
 the existing hand-reviewed localization fixture; health colours come from current
 collector evidence, with provenance and freshness checks. It is a declared map,
@@ -54,6 +56,11 @@ The monitor can be stopped while historical episodes remain visible. A stale
 observation is not current health; an observed recovery is not an agent repair.
 Expired evidence references are reported explicitly. This view provides no
 injection, reset or execution controls.
+
+Controlled operations reads only the default local operation journal. It
+distinguishes a confirmed restart from a verified recovery window and does
+not expose raw receipts, runtime IDs, acknowledgement, or retry actions.
+Isolated trial journals remain private and are not loaded by the dashboard.
 
 Component evidence can end now or at a selected checkout's measurement time.
 It shows registered service conditions and available metrics, including missing
