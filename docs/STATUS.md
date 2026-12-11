@@ -401,6 +401,31 @@ No checkout restart, guardian reconnect, fallback or automatic delivery ran.
 This is one live Groq handoff pass for the local payment scenario, not broad M5
 acceptance or a repeat-run rate. Draft PR #10 remains unmerged.
 
+### December 12: Two-Case Live M5 Validation
+
+The [two-case validation](../eval/results/verified/20261212/m5_payment_repeat_redis.json)
+used the same opt-in checkout image, the 30-second evidence limit and one
+allowed effect per case. Offline: 2,156 tests passed, three opt-in checks
+skipped, plus seven private guardian controls. Both live cases started with
+healthy mock checkouts and used two fresh Groq calls each.
+
+- **Payment repeat did not pass.** A screened payment proposal and fresh
+  recheck succeeded, but endpoint preflight refused the effect. The request
+  sandbox was removed, no restart ran, and the exact failed subcheck was not
+  retained. The guardian restored the original endpoint and checkout passed
+  afterward. This repeats the diagnosis, not the December 11 recovery pass.
+- **Redis passed.** A temporary non-evicting memory cap caused three HTTP 500
+  cart writes. Groq proposed Redis resource pressure. The oldest scoped
+  observation was 5.8 seconds old at dispatch. One approved Redis restart
+  cleared the cap, all four verification checkouts returned HTTP 200, and
+  24 healthy component rounds included 125.4 seconds of sampled stability.
+  The guardian did not need to reset the config.
+
+Both cases ended with 12 fresh healthy Neo4j statuses and an independent
+successful checkout. The Redis telemetry label `OOM_KILLED` represents a
+measured cap, not a kernel kill. The two-case gate did not pass; do not report
+payment recovery as repeatable or merge draft PR #10 on this evidence.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

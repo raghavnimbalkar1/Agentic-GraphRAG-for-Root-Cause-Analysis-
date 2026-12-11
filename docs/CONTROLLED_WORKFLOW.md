@@ -163,3 +163,18 @@ passed on the exact same image: a screened payment proposal, fresh recheck,
 one approved restart, four healthy checkout confirmations, and 121.8 seconds
 of sampled stability. The 30-second evidence limit is unchanged. This is
 one operator-controlled live scenario, not general model or worker acceptance.
+
+## Broader Live Checks
+
+The [December 12 two-case batch](../eval/results/verified/20261212/m5_payment_repeat_redis.json)
+retained a payment repeat that stopped before the restart and a passing Redis
+case. Redis used a real failed cart write and a measured temporary memory cap,
+not an injector-provided alert. The model proposed Redis resource pressure;
+the operator-approved graph choice was `Redis_Restart_SOP`. Four successful
+checkouts and a 125.4-second sampled stability window followed the one restart.
+No key flush, guardian configuration reset or automatic delivery occurred.
+
+Payment's new diagnosis and recheck passed, but the controller refused its
+payment endpoint preflight before dispatch. The recorded reason does not
+identify the failing subcheck. The later checkout followed guardian
+restoration and is not an agent recovery confirmation.
