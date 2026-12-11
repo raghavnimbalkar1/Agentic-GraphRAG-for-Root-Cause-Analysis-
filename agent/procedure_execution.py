@@ -7,7 +7,7 @@ from hashlib import sha256
 import json
 import re
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 
 from agent.evidence_policy import _scope_views
 from core.operation_journal import AttemptIdentity, JournalDenied, OperationJournal
@@ -34,11 +34,19 @@ class ExecutionDenied(PermissionError):
     """Only fixed categories, never raw probe, model or vendor exceptions."""
 
 
+class WorkflowRecheck(FrozenModel):
+    candidate_revision: str = Field(pattern=r"^CAND-[a-f0-9]{64}$")
+    input_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    report_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    observed_after: AwareDatetime
+
+
 class WorkflowLink(FrozenModel):
     parent_thread_id: str = Field(pattern=r"^WF-[a-f0-9]{64}$")
     parent_receipt_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     child_thread_id: str = Field(pattern=r"^WF-[a-f0-9]{64}$")
     child_input_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    recheck: WorkflowRecheck | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +90,7 @@ class ProcedureExecutionGrant:
             "revoked": False, "action_dispatched": False, "operation_confirmed": False,
             "recovery_verified": False, "execution_authorized": True, "sandbox_cleaned": None})
         if self._handoff is not None:
-            self._event["workflow_link"] = self._handoff.link.model_dump(mode="json")
+            self._event["workflow_link"] = self._handoff.link.model_dump(mode="json", exclude_none=True)
 
     def __repr__(self):
         return "<ProcedureExecutionGrant: opaque, process-local>"

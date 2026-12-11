@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from agent import controlled_workflow as workflow, diagnostic_continuation as continuation, procedure_execution
+from agent.procedure_execution import evidence_digest
 from agent.shadow import DriverReply
 from agent.shadow_provider import GroqShadowDriver
 from agent.shadow_rate import RollingTokenAdmission
@@ -228,7 +229,7 @@ def test_fresh_model_epoch_preserves_ledger_before_dispatch(rehearsal):
 
 
 @pytest.mark.usefixtures("mock_harmony_tokenizer")
-@pytest.mark.parametrize("scenario", ["success", "rate_limited", "usage_unknown", "expired"])
+@pytest.mark.parametrize("scenario", ["success", "rate_limited", "usage_unknown", "expired", "expired_then_refreshed"])
 def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, scenario):
     from langchain_openai import ChatOpenAI
 
@@ -263,21 +264,40 @@ def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, sc
     with httpx.Client(transport=httpx.MockTransport(handle), trust_env=False) as http:
         model = ChatOpenAI(model="openai/gpt-oss-120b", api_key="synthetic-test", max_retries=0,
             base_url="https://api.groq.com/openai/v1", http_client=http, cache=False)
-        rate = RollingTokenAdmission(tokens=8000, minimum_interval=0, clock=case.clock,
-            sleep=Mock(side_effect=AssertionError("Unexpected rate wait")))
+        sleeps = []
+
+        def wait(seconds):
+            assert scenario == "expired_then_refreshed"
+            sleeps.append(seconds)
+            case.clock.value += seconds
+
+        rate = RollingTokenAdmission(tokens=8000, minimum_interval=61 if scenario == "expired_then_refreshed" else 0,
+                                     clock=case.clock, sleep=wait)
         driver = GroqShadowDriver(model, structured=True, rate_limiter=rate)
-        result = workflow.continue_and_verify(case.origin, case.fresh, driver, case.graph, **case.options, approve_external=True)
+        refresh = Mock(side_effect=lambda floor: refresh_capture(case, floor))
+        result = workflow.continue_and_verify(case.origin, case.fresh, driver, case.graph, **case.options, approve_external=True,
+            refresh_evidence=refresh if scenario in {"expired_then_refreshed", "rate_limited", "usage_unknown"} else None)
 
     child = next(row for row in case.store.inspect(include_state=True) if row["thread_id"] != case.parent)
     ledger = child["provider_call_ledger"]
     assert ledger["unresolved_admissions"] == 0
-    if scenario == "success":
+    if scenario in {"success", "expired_then_refreshed"}:
         assert result["outcome"] == "verified_recovery_window", result["reason"]
         assert len(dispatched) == ledger["admissions"] == 2
         assert child["usage_complete"] and ledger["known_reported_tokens"] == 240
         case.container.restart.assert_called_once()
         assert case.canary.call_count == 4
+        if scenario == "expired_then_refreshed":
+            assert sleeps == pytest.approx([61])
+            refresh.assert_called_once()
+            recheck = result["evidence_recheck"]
+            receipt = case.journal.inspect(receipt=True)[0]["receipt"]
+            assert recheck["outcome"] == "consistent"
+            assert receipt["workflow_link"]["child_input_digest"] == case.fresh.digest
+            assert receipt["workflow_link"]["recheck"]["input_digest"] == recheck["input_digest"]
+            assert receipt["workflow_link"]["recheck"]["report_digest"] == evidence_digest(recheck["report"])
     else:
+        refresh.assert_not_called()
         assert result["outcome"] == "rejected" and not result["recovery_verified"]
         assert not case.journal.inspect() and not case.client.mock_calls and not case.canary.called
         assert run(case)["reason"] == "continuation_already_claimed"
@@ -290,6 +310,91 @@ def test_provider_sdk_and_checkpointed_handoff_with_no_wire_access(rehearsal, sc
             assert not child["usage_complete"] and ledger["calls"][0]["usage"] is None
             assert child["saved_state"]["reason"] == ("provider_rate_limited" if scenario == "rate_limited" else "usage_unknown")
     assert "PRIVATE-VENDOR-TEXT" not in json.dumps(child)
+
+
+def refresh_capture(case, floor, *, change=None):
+    case.clock.value += 5
+    cutoff = case.wall()
+    item = inputs(index=2, offset=(cutoff - case.origin.as_of).total_seconds(), previous=case.fresh,
+                  statuses={"paymentservice": "CONNECTION_REFUSED"})
+    data = item.model_dump(mode="json")
+    data["source_kind"] = "retained-observation"
+    export = case.graph.get_dependency_topology.return_value
+    data["topology"] = declared_topology(export, captured_at=cutoff).model_dump(mode="json")
+    new = [row for row in data["records"] if row["payload"]["evidence_id"] not in
+           {v.payload["evidence_id"] for v in case.fresh.records}]
+    if change == "old_checkout":
+        next(v for v in new if v["kind"] == "symptom")["payload"]["started_at"] = floor.isoformat().replace("+00:00", "Z")
+    elif change == "old_topology":
+        data["topology"]["captured_at"] = floor.isoformat()
+    elif change in {"changed_state", "unknown", "replaced", "old_component", "missing_component"}:
+        row = next(v for v in new if v["payload"]["service_id"] == "paymentservice")
+        if change == "changed_state":
+            row["payload"].update(status="HEALTHY", detail="Built-in health probe: HEALTHY")
+        elif change == "unknown":
+            row["payload"].update(status="UNKNOWN", quality="unknown", detail="Built-in health probe: UNKNOWN")
+        elif change == "replaced":
+            row["payload"]["instance_id"] = "f" * 64
+        elif change == "old_component":
+            row["payload"]["measured_at"] = floor.isoformat().replace("+00:00", "Z")
+        else:
+            data["records"].remove(row)
+    result = FrozenInputs.model_validate(data)
+    with materialize(result) as path:
+        # Make only this newer captured transaction visible to the executor's
+        # independent live-context query in the offline test.
+        (settings.audit_dir / "evidence.sqlite").write_bytes(path.read_bytes())
+    if change == "expired_capture":
+        case.clock.value += 31
+    if change == "callback_timeout":
+        case.clock.value += 76
+    return result
+
+
+@pytest.mark.parametrize("change,reason", [
+    ("old_checkout", "post_diagnosis_topology_and_checkout_required"),
+    ("old_topology", "post_diagnosis_topology_and_checkout_required"),
+    ("old_component", "post_diagnosis_component_observations_required"),
+    ("changed_state", "scope_state_changed"),
+    ("unknown", "incomplete_or_uncertain_scope"),
+    ("replaced", "runtime_instance_changed"),
+    ("missing_component", "new_component_observations_required"),
+    ("expired_capture", "post_diagnosis_capture_stale_or_late"),
+    ("callback_timeout", "post_diagnosis_capture_stale_or_late"),
+    ("duplicate", "post_diagnosis_capture_stale_or_late"),
+    ("unavailable", "post_diagnosis_capture_unavailable"),
+])
+def test_failed_post_diagnosis_capture_never_falls_back_to_child_evidence(rehearsal, change, reason):
+    case = rehearsal
+
+    def capture(floor):
+        if change == "duplicate":
+            return case.fresh
+        if change == "unavailable":
+            raise OSError("PRIVATE capture detail")
+        return refresh_capture(case, floor, change=change)
+
+    refresh = Mock(side_effect=capture)
+    result = run(case, refresh_evidence=refresh)
+    assert result["reason"] == reason and result["outcome"] == "rejected"
+    refresh.assert_called_once()
+    assert not case.journal.inspect() and not case.client.mock_calls and not case.canary.called
+    assert run(case, refresh_evidence=refresh)["reason"] == "continuation_already_claimed"
+    refresh.assert_called_once()
+
+
+def test_refreshed_evidence_cannot_extend_the_thirty_second_effect_limit(rehearsal, monkeypatch):
+    case = rehearsal
+    observe = workflow._observe_target
+
+    def expired(*args):
+        case.clock.value += 30
+        return observe(*args)
+
+    monkeypatch.setattr(workflow, "_observe_target", expired)
+    result = run(case, refresh_evidence=lambda floor: refresh_capture(case, floor))
+    assert result["evidence_recheck"]["outcome"] == "consistent" and result["outcome"] == "rejected"
+    assert not case.journal.inspect() and not case.container.restart.called and not case.canary.called
 
 
 CRASH = """

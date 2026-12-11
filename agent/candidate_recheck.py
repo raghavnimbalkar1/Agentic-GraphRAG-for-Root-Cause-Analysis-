@@ -9,7 +9,7 @@ RECHECK_POLICY = "candidate-consistency-v1"
 RECHECK_LIMITS = InvestigationLimits(max_seconds=10)
 
 
-def recheck_evidence(session, topology, original_report, original_cutoff):
+def recheck_evidence(session, topology, original_report, original_cutoff, *, observed_after=None):
     """Read every scoped component once. A changed fact requires new reasoning.
 
     This stage has its own declared read allowance, not extra diagnosis tools.
@@ -50,6 +50,8 @@ def recheck_evidence(session, topology, original_report, original_cutoff):
     if any(datetime.fromisoformat(views[name]["signature"][0]) <= original_cutoff
            or views[name]["ids"] & old_views[name]["ids"] for name in scope):
         return finish("new_component_observations_required")
+    if observed_after is not None and any(datetime.fromisoformat(views[name]["signature"][0]) <= observed_after for name in scope):
+        return finish("post_diagnosis_component_observations_required")
     if any(views[name]["signature"][2] != old_views[name]["signature"][2] for name in scope):
         return finish("runtime_instance_changed")
     if any(views[name]["status"] != old_views[name]["status"] for name in scope):

@@ -81,3 +81,22 @@ provider rate limit, missing usage and a valid proposal that arrives after
 its evidence expires. The last three cannot dispatch a repair. A completed
 diagnostic checkpoint can therefore retain a supported historical proposal
 without having a current candidate eligible for execution.
+
+## Slow Model Responses
+
+For an explicitly controlled model trial, the library accepts one trusted
+`refresh_evidence` callback. It runs only after a completed, screened child
+diagnosis with known usage that matches the exact approved target. It receives
+a UTC time floor and returns one frozen retained capture. The graph export,
+checkout start and every scoped component measurement must be newer than the
+floor. The checkout must fail in the same way and topology, affected scope,
+component state and instance identities must agree with the child diagnosis.
+
+The callback can wait for new evidence within a 75-second cooperative bound;
+this does not extend any observation's 30-second lifetime or reset any diagnostic
+budget. The recheck has its existing separate read bound. It makes no model
+call, cannot select a different target, and does not restore the old candidate.
+If opted in, it is mandatory: missing, changed, unknown or expired evidence
+stops the workflow with no fallback to the child bundle. The operation journal
+links the child to the fresh capture and recheck report digests. The caller
+must retain the sanitized capture and returned recheck receipt for audit.

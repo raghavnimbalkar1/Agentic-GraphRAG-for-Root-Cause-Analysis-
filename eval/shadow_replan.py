@@ -230,7 +230,7 @@ class ReplanningInvestigation:
                 event["incident_budget"] = self.budget.snapshot()
             return deepcopy(event)
 
-    def recheck_candidate(self, inputs: FrozenInputs, *, candidate_revision: str):
+    def recheck_candidate(self, inputs: FrozenInputs, *, candidate_revision: str, observed_after=None):
         """One explicit local recheck per latest candidate; no model, probe or executor.
 
         A receipt is separate from the historical proposal and can never revive it.
@@ -281,11 +281,15 @@ class ReplanningInvestigation:
                         or [(s["step"], s["success"]) for s in trigger["steps"]] !=
                            [(s["step"], s["success"]) for s in original_trigger["steps"]]):
                     raise ReplanRejected("transaction_symptom_changed")
+                if observed_after is not None and (observed_after.tzinfo is None or inputs.topology.captured_at <= observed_after
+                        or datetime.fromisoformat(trigger["started_at"]) <= observed_after):
+                    raise ReplanRejected("post_diagnosis_topology_and_checkout_required")
                 with materialize(inputs) as path:
                     session = InvestigationSession(path, symptom_evidence_id=inputs.symptom_evidence_id,
                         as_of=inputs.as_of, limits=RECHECK_LIMITS, clock=self._clock)
                     try:
-                        event["report"] = recheck_evidence(session, inputs.topology, report, origin.as_of)
+                        event["report"] = recheck_evidence(session, inputs.topology, report, origin.as_of,
+                                                          observed_after=observed_after)
                     finally:
                         event["read_budget"] = {"limits": RECHECK_LIMITS.model_dump(), "session": session.snapshot()}
                 event.update(outcome=event["report"]["outcome"], reason=event["report"]["reason"])
@@ -509,7 +513,11 @@ class ReplanningInvestigation:
             if _handoff is not None and (type(_handoff) is not WorkflowHandoff
                     or not self._events[-1]["report"].get("workflow_checkpoint")
                     or _handoff.link.child_thread_id != self._events[-1]["report"]["workflow_checkpoint"]["thread_id"]
-                    or _handoff.link.child_input_digest != self._events[-1]["input_digest"]):
+                    or _handoff.link.child_input_digest != self._events[-1]["input_digest"]
+                    or (_handoff.link.recheck is None and offer.evidence_basis != "screened_candidate")
+                    or (_handoff.link.recheck is not None and (offer.evidence_basis != "consistency_check"
+                        or _handoff.link.recheck.input_digest != offer.input_digest
+                        or _handoff.link.recheck.candidate_revision != offer.candidate_revision))):
                 raise ExecutionDenied("workflow_handoff_not_current")
             self._execution_grant = ProcedureExecutionGrant(self, offer, plan, contract, source, selection_index, permissions, _handoff)
             return self._execution_grant

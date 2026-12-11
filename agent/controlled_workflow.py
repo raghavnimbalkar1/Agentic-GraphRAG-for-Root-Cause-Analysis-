@@ -5,10 +5,14 @@ import re
 import time
 
 from agent.diagnostic_continuation import _continue_diagnosis
-from agent.procedure_execution import ExecutionDenied, WorkflowHandoff, WorkflowLink, utc_now
+from agent.procedure_execution import ExecutionDenied, WorkflowHandoff, WorkflowLink, WorkflowRecheck, evidence_digest, utc_now
+from core.diagnostics import FRESHNESS_SECONDS
 from core.procedure_contracts import PreflightPermissions, RuntimeIdentity
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.schemas import ObservationRecord
+from eval.shadow_replay import FrozenInputs
+
+REFRESH_TIMEOUT_SECONDS = 75
 
 
 def _observe_target(target, expected_instance):
@@ -49,24 +53,27 @@ def _require_observe_only():
 def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workflow_database, operation_journal,
                         expected_target, expected_skill, permissions, approve_continuation=False,
                         approve_execution=False, approve_transaction_probes=False, approve_external=False,
-                        approve_trace_transfer=False, recovery_limits=None, clock=time.monotonic):
+                        approve_trace_transfer=False, recovery_limits=None, refresh_evidence=None, clock=time.monotonic):
     """One fresh epoch, exact operator-named graph choice, one effect and one verification window.
 
     The graph and driver are trusted local adapters. The operation journal is the
     source of truth after a crash or an uncertain acknowledgement. No auto-closure.
+    If supplied, the trusted refresh callback receives the UTC completion floor
+    and may provide one new retained capture. It never receives model authority.
     """
     from agent.tools.bound_executor import execute_bound_procedure
     from agent.tools.recovery_verifier import RecoveryLimits, verify_bound_recovery
 
     outcome = {"outcome": "rejected", "reason": None, "diagnostic_thread_id": None, "attempt_id": None,
                "recovery_verified": False, "execution_authorized": False, "automatic_retry_allowed": False,
-               "automatic_continuation_allowed": False}
+               "automatic_continuation_allowed": False, "evidence_recheck": None}
     if not all(flag is True for flag in (approve_continuation, approve_execution, approve_transaction_probes)):
         return {**outcome, "reason": "explicit_continuation_execution_and_verification_approvals_required"}
     if (not isinstance(expected_target, str) or expected_target not in REGISTRY.by_name
             or not isinstance(expected_skill, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,95}", expected_skill) is None
             or type(permissions) is not PreflightPermissions
-            or recovery_limits is not None and type(recovery_limits) is not RecoveryLimits):
+            or recovery_limits is not None and type(recovery_limits) is not RecoveryLimits
+            or refresh_evidence is not None and not callable(refresh_evidence)):
         return {**outcome, "reason": "exact_target_skill_and_typed_policy_required"}
     if any(getattr(inputs, "source_kind", None) != "retained-observation"
            or getattr(getattr(inputs, "topology", None), "source", None) != "neo4j-export" for inputs in (origin, fresh)):
@@ -79,14 +86,45 @@ def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workf
 
     def handoff(controller, diagnosis, parent_digest, child_input_digest, location):
         outcome["diagnostic_thread_id"] = diagnosis["thread_id"]
-        candidate = controller.snapshot()["current_candidate"]
+        snapshot = controller.snapshot()
+        exchange = snapshot["epochs"][-1]
+        latest = snapshot["candidates"][-1] if snapshot["candidates"] else None
+        candidate = snapshot["current_candidate"] if refresh_evidence is None else latest
+        if refresh_evidence is not None and (latest is None or latest["epoch"] != exchange["epoch"]
+                or exchange["report"]["candidate_screened"] is not True or exchange["report"]["usage_complete"] is not True
+                or controller.budget.blocked_reason()):
+            return {**outcome, "reason": "completed_supported_child_required_for_recheck"}
         if candidate is None or candidate["proposal"]["service_id"] != expected_target:
             return {**outcome, "reason": "fresh_candidate_does_not_match_approved_target"}
-        link = WorkflowLink(parent_thread_id=parent_thread_id, parent_receipt_digest=parent_digest,
-            child_thread_id=diagnosis["thread_id"], child_input_digest=child_input_digest)
-        binding = WorkflowHandoff(operation_journal, (location["device"], location["inode"]), link)
         grant = None
         try:
+            recheck = None
+            if refresh_evidence is not None:
+                _require_observe_only()
+                floor, begin = utc_now(), clock()
+                try:
+                    inputs = refresh_evidence(floor)
+                    if type(inputs) is not FrozenInputs:
+                        raise ValueError("Frozen capture required")
+                    inputs = FrozenInputs.model_validate(inputs.model_dump(mode="json"))
+                    now = utc_now()
+                    elapsed = clock() - begin
+                    if (not 0 <= elapsed < REFRESH_TIMEOUT_SECONDS or abs((now - floor).total_seconds() - elapsed) > 2
+                            or inputs.as_of <= floor or not 0 <= (now - inputs.as_of).total_seconds() < FRESHNESS_SECONDS):
+                        raise ExecutionDenied("post_diagnosis_capture_stale_or_late")
+                except ExecutionDenied:
+                    raise
+                except Exception:
+                    raise ExecutionDenied("post_diagnosis_capture_unavailable") from None
+                receipt = controller.recheck_candidate(inputs, candidate_revision=candidate["revision"], observed_after=floor)
+                outcome["evidence_recheck"] = receipt
+                if receipt["outcome"] != "consistent":
+                    return {**outcome, "reason": receipt["reason"]}
+                recheck = WorkflowRecheck(candidate_revision=candidate["revision"], input_digest=inputs.digest,
+                    observed_after=floor, report_digest=evidence_digest(receipt["report"]))
+            link = WorkflowLink(parent_thread_id=parent_thread_id, parent_receipt_digest=parent_digest,
+                child_thread_id=diagnosis["thread_id"], child_input_digest=child_input_digest, recheck=recheck)
+            binding = WorkflowHandoff(operation_journal, (location["device"], location["inode"]), link)
             offer = controller.prepare_procedures(graph, candidate_revision=candidate["revision"], permissions=permissions,
                                                    now=utc_now())
             if offer["outcome"] != "offered":
