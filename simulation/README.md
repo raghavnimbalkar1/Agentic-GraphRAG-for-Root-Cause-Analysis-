@@ -32,6 +32,27 @@ Use exactly one collector. Observe-only mode records and synchronizes observatio
 but does not submit alerts. Normal mode can invoke the configured model and
 trigger repairs; enable it only after the [operations checks](../docs/OPERATIONS.md).
 
+## Opt-In Checkout Reconnect
+
+The stock v0.10.5 checkout may continue failing payment calls after Docker DNS
+has restored the endpoint. The optional checkout image keeps the existing
+payment gRPC channel but resolves the hostname on each transport dial, using
+short, bounded reconnect backoff. It does not add payment RPC retries or modify
+the recovery verifier. The build uses a pinned upstream checkout commit,
+applies the payment-only patch and tests a missing/restored DNS record on
+loopback before packaging the binary. This option is for the single-replica
+Compose testbed, not a multi-endpoint production load-balancing policy.
+
+```bash
+docker compose -f simulation/docker-compose.yml -f simulation/docker-compose.checkout-reconnect.yml build checkoutservice
+docker compose -f simulation/docker-compose.yml -f simulation/docker-compose.checkout-reconnect.yml up -d --no-deps checkoutservice
+```
+
+Verify a normal mock checkout after the service is replaced and before any
+fault. To return to the stock image, run
+`docker compose -f simulation/docker-compose.yml up -d --no-deps checkoutservice`
+and verify checkout again. Running the base stack does not require this build.
+
 ## Faults And Recovery
 
 ```bash
