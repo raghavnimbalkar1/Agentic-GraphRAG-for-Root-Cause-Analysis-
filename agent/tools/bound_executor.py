@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from agent.procedure_execution import ExecutionDenied, ProcedureExecutionGrant, utc_now
+from core.payment_endpoint import check_payment_reconnect
 from core.procedure_contracts import RuntimeIdentity, require_bundled_layout
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.schemas import ObservationRecord
@@ -211,8 +212,18 @@ def execute_bound_procedure(grant, graph):
             captured_at=utc_now(), cpu_quota=target.attrs.get("HostConfig", {}).get("CpuQuota", 0))
         catalog = capture_procedure_catalog(graph)
         context_check = _execution_context(graph, grant)
+        endpoint = grant._handoff.payment_endpoint if grant._handoff is not None else None
+        timeout = grant.contract.timeout_seconds
+        if endpoint is not None:
+            if grant.contract.policy.operation != "restart" or not endpoint.is_current(utc_now()):
+                raise ExecutionDenied("payment_endpoint_binding_expired_or_wrong_operation")
+            try:
+                check_payment_reconnect(client, target, endpoint)
+            except Exception as error:
+                raise ExecutionDenied("payment_endpoint_preflight_failed") from error
+            timeout = min(timeout, grant.remaining_seconds())
         control = ControlSession(client, ROOT / grant.contract.script_path.removeprefix("/"),
-                                 grant.plan.target, grant.contract.timeout_seconds)
+                                 grant.plan.target, timeout, payment_endpoint=endpoint)
         try:
             if control.container_id != grant.plan.instance_id:
                 raise ExecutionDenied("controlled_target_instance_changed")

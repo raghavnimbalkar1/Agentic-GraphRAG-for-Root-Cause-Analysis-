@@ -7,6 +7,7 @@ import time
 from agent.diagnostic_continuation import _continue_diagnosis
 from agent.procedure_execution import ExecutionDenied, WorkflowHandoff, WorkflowLink, WorkflowRecheck, evidence_digest, utc_now
 from core.diagnostics import FRESHNESS_SECONDS
+from core.payment_endpoint import PAYMENT, PAYMENT_RESTART, PaymentEndpoint
 from core.procedure_contracts import PreflightPermissions, RuntimeIdentity
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.schemas import ObservationRecord
@@ -53,13 +54,15 @@ def _require_observe_only():
 def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workflow_database, operation_journal,
                         expected_target, expected_skill, permissions, approve_continuation=False,
                         approve_execution=False, approve_transaction_probes=False, approve_external=False,
-                        approve_trace_transfer=False, recovery_limits=None, refresh_evidence=None, clock=time.monotonic):
+                        approve_trace_transfer=False, recovery_limits=None, refresh_evidence=None, payment_endpoint=None,
+                        clock=time.monotonic):
     """One fresh epoch, exact operator-named graph choice, one effect and one verification window.
 
     The graph and driver are trusted local adapters. The operation journal is the
     source of truth after a crash or an uncertain acknowledgement. No auto-closure.
     If supplied, the trusted refresh callback receives the UTC completion floor
     and may provide one new retained capture. It never receives model authority.
+    An optional pre-fault payment endpoint is local operator context, not evidence.
     """
     from agent.tools.bound_executor import execute_bound_procedure
     from agent.tools.recovery_verifier import RecoveryLimits, verify_bound_recovery
@@ -81,6 +84,12 @@ def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workf
     try:
         permissions = PreflightPermissions.model_validate(permissions.model_dump())
         limits = RecoveryLimits.model_validate(recovery_limits.model_dump()) if recovery_limits is not None else RecoveryLimits()
+        if payment_endpoint is not None:
+            if type(payment_endpoint) is not PaymentEndpoint or (expected_target, expected_skill) != (PAYMENT, PAYMENT_RESTART):
+                raise ValueError("Payment endpoint binding is specific to the reviewed restart")
+            payment_endpoint = PaymentEndpoint.model_validate(payment_endpoint.model_dump())
+            if not payment_endpoint.is_current(utc_now()):
+                raise ValueError("Payment endpoint snapshot expired")
     except ValueError:
         return {**outcome, "reason": "invalid_workflow_policy"}
 
@@ -125,7 +134,7 @@ def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workf
                     observed_after=floor, report_digest=evidence_digest(receipt["report"]))
             link = WorkflowLink(parent_thread_id=parent_thread_id, parent_receipt_digest=parent_digest,
                 child_thread_id=diagnosis["thread_id"], child_input_digest=child_input_digest, recheck=recheck)
-            binding = WorkflowHandoff(operation_journal, (location["device"], location["inode"]), link)
+            binding = WorkflowHandoff(operation_journal, (location["device"], location["inode"]), link, payment_endpoint)
             offer = controller.prepare_procedures(graph, candidate_revision=candidate["revision"], permissions=permissions,
                                                    now=utc_now())
             if offer["outcome"] != "offered":
@@ -134,6 +143,8 @@ def continue_and_verify(origin, fresh, driver, graph, *, parent_thread_id, workf
                        if (item["plan"]["target"], item["plan"]["skill_name"]) == (expected_target, expected_skill)]
             if len(choices) != 1:
                 return {**outcome, "reason": "approved_procedure_not_offered"}
+            if payment_endpoint is not None and choices[0]["instance_id"] != payment_endpoint.instance_id:
+                return {**outcome, "reason": "payment_endpoint_instance_changed"}
             _require_observe_only()
             observation, runtime = _observe_target(expected_target, choices[0]["instance_id"])
             decision = {"action": "select", "offer_digest": offer["selection_context"]["offer_digest"],

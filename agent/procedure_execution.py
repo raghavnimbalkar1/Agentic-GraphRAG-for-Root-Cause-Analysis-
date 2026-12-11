@@ -11,6 +11,7 @@ from pydantic import AwareDatetime, Field
 
 from agent.evidence_policy import _scope_views
 from core.operation_journal import AttemptIdentity, JournalDenied, OperationJournal
+from core.payment_endpoint import PaymentEndpoint
 from core.procedure_contracts import BoundProcedurePlan, FrozenModel, PreflightPermissions, ProcedureContract, check_preflight
 from agent.procedure_binding import ProcedureOffer
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
@@ -56,6 +57,7 @@ class WorkflowHandoff:
     journal: OperationJournal
     location: tuple[int, int]
     link: WorkflowLink
+    payment_endpoint: PaymentEndpoint | None = None
 
 
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
@@ -91,6 +93,8 @@ class ProcedureExecutionGrant:
             "recovery_verified": False, "execution_authorized": True, "sandbox_cleaned": None})
         if self._handoff is not None:
             self._event["workflow_link"] = self._handoff.link.model_dump(mode="json", exclude_none=True)
+            if self._handoff.payment_endpoint is not None:
+                self._event["payment_endpoint_digest"] = evidence_digest(self._handoff.payment_endpoint.model_dump(mode="json"))
 
     def __repr__(self):
         return "<ProcedureExecutionGrant: opaque, process-local>"

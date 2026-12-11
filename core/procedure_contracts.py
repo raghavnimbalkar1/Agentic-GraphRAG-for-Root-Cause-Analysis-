@@ -157,7 +157,7 @@ def _sources(root: Path, relative: str) -> tuple[SourceDigest, ...]:
                   "agent/tools/bound_executor.py", "agent/tools/recovery_verifier.py", "simulation/application_canary.py",
                   "simulation/symptom_monitor.py", "eval/shadow_replan.py", "eval/shadow_capture.py",
                   "core/operation_journal.py", "agent/tools/operation_reconciliation.py", "agent/tools/sandbox_cleanup.py",
-                  "simulation/operation_review.py", "simulation/controlled_workflow.py",
+                  "simulation/operation_review.py", "simulation/controlled_workflow.py", "core/payment_endpoint.py",
                   "core/telemetry.py", "core/diagnostics.py", "graph/procedure_catalog.py", "graph/schema_definitions.py"]
     rows = []
     for name in sorted(paths):

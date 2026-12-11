@@ -107,3 +107,23 @@ The [corrected physical Groq trial](../eval/results/verified/20261211/controlled
 passed this freshness gate and completed one approved restart. The independent
 checkout timed out, so the result remains `not_recovered`; the successful
 recheck is not end-to-end recovery acceptance.
+
+## Payment Partition Rehearsal
+
+Online Boutique's checkout readiness endpoint does not call payment, and checkout
+holds a long-lived payment gRPC client. After the earlier trial, a separate
+checkout-only restart restored a five-step mock checkout without changing the
+payment process or its endpoint. This implicates the checkout client path but
+does not establish that the changed address was the only cause.
+
+The controlled Python workflow can accept a local, pre-fault
+`capture_payment_endpoint(client)` snapshot for the exact
+`paymentservice` / `Payment_Restart_SOP` approval. The controller checks the
+owned instance, Compose bridge and address availability before it restarts
+payment once and reconnects that same endpoint. An unexpected attachment,
+occupied address or unconfirmed result stops the operation; no other endpoint
+is detached and no automatic retry runs. The journal retains the snapshot
+digest, not the address. The snapshot is not model input or a health reading;
+the 30-second evidence limit and end-to-end checkout verification still apply.
+This is an opt-in rehearsal path, not a change to the normal CLI or a general
+network repair feature.

@@ -29,7 +29,7 @@ MAX_BYTES = 8 * 1024 * 1024
 MEASUREMENTS = frozenset({"maxmemory", "clients", "expires", "bytes", "cpu_percent", "seconds"})
 SOURCE_FILES = ("agent/investigation.py", "agent/shadow.py", "agent/shadow_provider.py", "agent/evidence_policy.py",
                 "agent/diagnostic_continuation.py", "simulation/diagnostic_continuation.py", "agent/controlled_workflow.py",
-                "simulation/controlled_workflow.py",
+                "simulation/controlled_workflow.py", "core/payment_endpoint.py", "agent/tools/control_gateway.py",
                 "agent/candidate_recheck.py", "agent/procedure_binding.py", "core/procedure_contracts.py",
                 "graph/procedure_catalog.py", "agent/procedure_execution.py", "agent/tools/bound_executor.py",
                 "agent/tools/recovery_verifier.py", "agent/tools/operation_reconciliation.py", "agent/tools/sandbox_cleanup.py",

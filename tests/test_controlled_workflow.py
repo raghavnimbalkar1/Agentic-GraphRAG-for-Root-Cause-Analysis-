@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+from datetime import timedelta
 from unittest.mock import Mock
 
 import httpx
@@ -18,6 +19,7 @@ from core.config import settings
 from core.health import Observation
 from core import workflow_checkpoints
 from core.operation_journal import JournalDenied, OperationJournal
+from core.payment_endpoint import PAYMENT_RESTART, PaymentEndpoint
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from core.workflow_checkpoints import CheckpointDenied, DiagnosticCheckpoints
 from eval.baselines.investigation import FixedProbePolicy
@@ -133,6 +135,50 @@ def test_completed_parent_through_fresh_child_effect_and_recovery(rehearsal):
     assert run(case)["reason"] == "continuation_already_claimed"
     case.container.restart.assert_called_once_with(timeout=5)
     case.graph.update_service_observations.assert_not_called()
+
+
+@pytest.mark.parametrize("condition", ["current", "occupied", "expired"])
+def test_payment_endpoint_binding_through_controlled_handoff(rehearsal, condition):
+    case = rehearsal
+    case.graph._run.return_value[0]["skill"]["name"] = PAYMENT_RESTART
+    target = case.container
+    network_id = "b" * 64
+    target.attrs["State"] = {"Running": True, "Paused": False}
+    links = target.attrs["NetworkSettings"]["Networks"] = {}
+    network = case.client.networks.get.return_value
+    network.id, network.name = network_id, REGISTRY.network
+    network.attrs = {"Driver": "bridge", "EnableIPv6": False,
+        "Labels": {"com.docker.compose.network": REGISTRY.network},
+        "IPAM": {"Config": [{"Subnet": "172.21.0.0/16", "Gateway": "172.21.0.1"}]},
+        "Containers": {"c" * 64: {"IPv4Address": "172.21.0.3/16"}} if condition == "occupied" else {}}
+    saved = PaymentEndpoint(instance_id=target.id, network_id=network_id, ipv4="172.21.0.3",
+                           captured_at=case.wall() - timedelta(seconds=600 if condition == "expired" else 1))
+
+    def at_effect(**_):
+        entry, = case.journal.inspect(receipt=True)
+        assert entry["stage"] == "effect_attempted"
+        assert entry["receipt"]["payment_endpoint_digest"] == evidence_digest(saved.model_dump(mode="json"))
+        assert "172.21.0.3" not in json.dumps(entry)
+        assert case.box.remove.called
+
+    def attach(container, *, ipv4_address, aliases):
+        assert container is target and target.restart.call_count == 1
+        links[network.name] = {"NetworkID": network_id, "IPAddress": ipv4_address, "Aliases": aliases}
+
+    target.restart.side_effect = at_effect
+    network.connect.side_effect = attach
+    result = run(case, expected_skill=PAYMENT_RESTART, payment_endpoint=saved)
+    if condition == "current":
+        assert result["outcome"] == "verified_recovery_window", result
+        target.restart.assert_called_once()
+        network.connect.assert_called_once_with(target, aliases=["paymentservice"], ipv4_address="172.21.0.3")
+        assert case.canary.call_count == 4
+    else:
+        assert result["reason"] == {"occupied": "payment_endpoint_preflight_failed",
+                                    "expired": "invalid_workflow_policy"}[condition], result
+        target.restart.assert_not_called()
+        network.connect.assert_not_called()
+        case.canary.assert_not_called()
 
 
 @pytest.mark.parametrize("flag", ["approve_continuation", "approve_execution", "approve_transaction_probes"])
