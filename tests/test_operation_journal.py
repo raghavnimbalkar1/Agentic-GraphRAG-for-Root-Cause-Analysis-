@@ -30,6 +30,56 @@ def journal(tmp_path):
     return OperationJournal(tmp_path / "operations.sqlite")
 
 
+def test_admission_projection_is_read_only_and_blocks_from_either_path(tmp_path):
+    store = journal(tmp_path)
+    env = identity().environment_id
+    assert store.worker_admission_status(env) == "clear"
+    assert list(tmp_path.iterdir()) == []
+    lease = store.reserve(identity(), {})
+    assert store.worker_admission_status(env) == "controlled_hold"
+    lease.record("not_dispatched", {})
+    lease.close()
+    assert store.worker_admission_status(env) == "controlled_hold"
+    store.acknowledge_terminal(lease.identifier, expected_version=2, approve_review=True)
+    assert store.worker_admission_status(env) == "clear"  # Journal predates worker history.
+    with store.worker_guard(env, "INC-worker"):
+        assert store.worker_admission_status(env) == "worker_hold"
+    assert store.worker_admission_status(env) == "worker_hold"
+    current = store.pending_worker(env)
+    store.acknowledge_worker(env, current["alert_id"], expected_started_at=current["started_at"], approve_review=True)
+    assert store.worker_admission_status(env) == "clear"
+
+
+def test_admission_projection_fails_closed_when_worker_history_is_full(tmp_path, monkeypatch):
+    store = journal(tmp_path)
+    env = identity().environment_id
+    monkeypatch.setattr("core.operation_journal.WORKER_RUN_LIMIT", 2)
+    with store.worker_guard(env, "INC-one") as complete:
+        complete()
+    assert store.worker_admission_status(env) == "clear"
+    with store.worker_guard(env, "INC-two") as complete:
+        complete()
+    assert store.worker_admission_status(env) == "capacity"
+    with pytest.raises(JournalDenied, match="worker_journal_capacity_review_required"):
+        with store.worker_guard(env, "INC-three"):
+            pytest.fail("Admitted over-capacity run")
+
+
+def test_admission_projection_distinguishes_missing_journal_with_retained_lock(tmp_path):
+    store = journal(tmp_path)
+    env = identity().environment_id
+    with store.worker_guard(env, "INC-worker"):
+        pass
+    store.path.rename(tmp_path / "moved.sqlite")
+    assert store.worker_admission_status(env) == "unavailable"
+    with pytest.raises(JournalDenied, match="journal_missing_with_retained_lock"):
+        store.reserve(identity(), {})
+    with pytest.raises(JournalDenied, match="journal_missing_with_retained_lock"):
+        with store.worker_guard(env, "INC-new"):
+            pytest.fail("Journal loss allowed a new worker run")
+    assert not store.path.exists()
+
+
 def test_durable_intent_and_os_writer_lock_precede_effect(tmp_path):
     store = journal(tmp_path)
     lease = store.reserve(identity(), {"state": "preparing"})
@@ -193,6 +243,7 @@ def test_corrupt_journal_is_not_eligible_for_review_or_dispatch(tmp_path, corrup
             db.execute("DELETE FROM events WHERE version=2")
         else:
             db.execute("DELETE FROM barriers")
+    assert store.worker_admission_status(identity().environment_id) == "unavailable"
     with pytest.raises(JournalDenied):
         store.inspect()
     with pytest.raises(JournalDenied):
@@ -224,6 +275,7 @@ def test_unrecognized_database_is_not_reset(tmp_path, kind):
             if kind == "wrong_schema":
                 db.execute("PRAGMA user_version=2")
     before = store.path.read_bytes()
+    assert store.worker_admission_status(identity().environment_id) == "unavailable"
     with pytest.raises(JournalDenied):
         store.reserve(identity(), {})
     assert store.path.read_bytes() == before

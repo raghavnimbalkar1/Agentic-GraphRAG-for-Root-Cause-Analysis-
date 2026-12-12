@@ -149,10 +149,13 @@ graph health and uses the existing temporary readiness-probe container. Do not
 run it beside another collector. SIGINT/SIGTERM requests a stop after the current
 bounded probe; abrupt termination is detected through heartbeat expiry.
 
-The live preflight requires delivery enabled and deliberately fails in
-observe-only mode. It checks independent health, ownership, graph freshness,
+The live preflight requires delivery enabled and no recorded admission hold.
+It deliberately fails in observe-only mode or when the worker admission
+state is unavailable. It checks independent health, ownership, graph freshness,
 API liveness and controller reachability using a denied-token request. It makes
-no paid model call and performs no remediation.
+no paid model call and performs no remediation. `/health` remains liveness-only;
+`/admission` reports recorded blockers, not a grant or guarantee that later
+work will be accepted.
 
 Keep the API loopback-only: its alert endpoint is unauthenticated and can trigger
 real simulation changes. The root Dockerfile packages the API but is not a

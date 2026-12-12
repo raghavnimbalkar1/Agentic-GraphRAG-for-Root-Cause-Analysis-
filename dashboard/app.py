@@ -33,6 +33,7 @@ from dotenv import load_dotenv
 load_dotenv(PROJECT_ROOT / ".env")
 
 from core.config import settings                       # noqa: E402
+from core import agent_status                          # noqa: E402
 from core.health import SERVICES                       # noqa: E402
 from core.telemetry import collector_status, fresh_service_statuses  # noqa: E402
 from graph.graph_client import GraphClient             # noqa: E402
@@ -47,6 +48,13 @@ from dashboard.components import overview              # noqa: E402
 from dashboard import theme                            # noqa: E402
 
 BENCHMARK_FILE = PROJECT_ROOT / "eval" / "results" / "benchmark_all.json"
+ADMISSION_LABELS = {
+    "clear": ("No recorded hold", "good"),
+    "worker_hold": ("Worker active or held", "warn"),
+    "controlled_hold": ("Operation review pending", "warn"),
+    "capacity": ("Journal capacity reached", "warn"),
+    "unavailable": ("Admission unknown", "neutral"),
+}
 
 # Fault → sensible target choices for the demo dropdown.
 #
@@ -101,6 +109,7 @@ def _collector_alive(require_delivery: bool = True) -> bool:
 @st.fragment(run_every=5)
 def render_header() -> None:
     agent_ok = agent_log.agent_alive()
+    admission = agent_status.worker_admission(settings.alert_listen_port) if agent_ok else "unavailable"
     telemetry = collector_status()
     synced = telemetry["heartbeat_fresh"] and telemetry["graph_synced"]
     sensing = telemetry["sensing_ready"]
@@ -109,8 +118,9 @@ def render_header() -> None:
         ("Telemetry", "Sensing" if sensing else telemetry["state"].replace("_", " ").title(),
          "good" if sensing else "warn"),
         ("Graph sync", "Synchronized" if synced else "Unavailable", "good" if synced else "neutral"),
-        ("Execution", "Delivery enabled" if telemetry["delivery_enabled"] else "Observation only",
+        ("Delivery", "Enabled" if telemetry["delivery_enabled"] else "Observation only",
          "good" if telemetry["delivery_enabled"] else "warn"),
+        ("Admission", *ADMISSION_LABELS[admission]),
     ])
 
 
@@ -122,11 +132,15 @@ def tab_live_console(gc: GraphClient) -> None:
     with ctrl:
         st.subheader("Scenario controls")
 
-        if not agent_log.agent_alive():
+        agent_ok = agent_log.agent_alive()
+        admission = agent_status.worker_admission(settings.alert_listen_port) if agent_ok else "unavailable"
+        if not agent_ok:
             st.error(
                 "Agent server is offline. Start it with:\n\n"
                 "`python -m agent.main`"
             )
+        elif admission != "clear":
+            st.warning(ADMISSION_LABELS[admission][0])
 
         fault = st.selectbox(
             "Fault type",
@@ -137,7 +151,8 @@ def tab_live_console(gc: GraphClient) -> None:
 
         st.markdown("")
         run = st.button("Inject fault", icon=":material/play_arrow:",
-                        type="primary", use_container_width=True, disabled=not _collector_alive())
+                        type="primary", use_container_width=True,
+                        disabled=admission != "clear" or not _collector_alive())
         reset = st.button("Reset scenario", icon=":material/restart_alt:",
                           use_container_width=True)
         # The dependency graph below reads live health from Neo4j, which the
@@ -180,6 +195,10 @@ def tab_live_console(gc: GraphClient) -> None:
             return
         if not _collector_alive() or unknown or unhealthy:
             st.error("A fresh, complete healthy baseline and active collector are required.")
+            return
+        admission = agent_status.worker_admission(settings.alert_listen_port)
+        if admission != "clear":
+            st.warning(ADMISSION_LABELS[admission][0])
             return
         _run_live_scenario(gc, fault, target, graph_slot, timeline_slot)
 

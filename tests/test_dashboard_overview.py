@@ -92,3 +92,22 @@ def test_native_navigation_renders_only_selected_view_without_model_or_graph(tmp
     assert app.title[0].value == "Operations overview"
     assert len(app.selectbox) == 0
     assert len(app.tabs) == 0
+
+
+def test_dashboard_keeps_agent_liveness_delivery_and_hold_separate(tmp_path, monkeypatch):
+    from core import agent_status
+    from core.config import settings
+    from dashboard.components import agent_log, rca_report
+
+    write_status(tmp_path, graph_synced=True, delivery_enabled=True)
+    monkeypatch.setattr(settings, "audit_dir", tmp_path)
+    monkeypatch.setattr(agent_log, "agent_alive", lambda: True)
+    monkeypatch.setattr(agent_status, "worker_admission", lambda _: "worker_hold")
+    monkeypatch.setattr(rca_report, "all_reports", lambda: [])
+    app = AppTest.from_file("dashboard/app.py").run(timeout=15)
+    assert not app.exception
+    strip = next(item.proto.body for item in app.get("html") if "runtime-strip" in item.proto.body
+                 and "</strong>" in item.proto.body)
+    assert "Agent <strong>Online" in strip
+    assert "Delivery <strong>Enabled" in strip
+    assert "Admission <strong>Worker active or held" in strip

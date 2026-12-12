@@ -45,9 +45,12 @@ zoom/fit controls and embedded vis-network assets. Theme configuration lives in
 `.streamlit/config.toml`; shared layout styling is in `dashboard/theme.py`.
 The dashboard extra requires Streamlit 1.58 or later within major version 1.
 
-Observe-only monitoring is displayed as delivery disabled. Live fault controls
-require the automatic collector, API and healthy baseline; comparisons may make
-model requests. Do not infer model connectivity from provider configuration or
+The status strip shows agent liveness, collector delivery mode and worker
+admission separately. Live fault injection requires the automatic collector,
+API, healthy baseline and no recorded admission hold. The console rechecks
+admission just before injection. This check is a snapshot, not a reservation;
+the reset control remains independent for cleanup. Comparisons may make model
+requests. Do not infer model connectivity from provider configuration or
 autonomous success from fixed-SOP records.
 
 Transaction symptoms reads the local evidence store without initializing or

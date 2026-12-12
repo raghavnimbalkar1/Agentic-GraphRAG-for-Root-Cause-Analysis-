@@ -61,6 +61,40 @@ def test_preflight_checks_api_liveness_without_a_model_request(monkeypatch):
     assert not api_reachability()
 
 
+@pytest.mark.parametrize("payload,status,expected", [
+    ({"worker_admission": "clear"}, 200, "clear"),
+    ({"worker_admission": "worker_hold"}, 200, "worker_hold"),
+    ({"worker_admission": "controlled_hold"}, 200, "controlled_hold"),
+    ({"worker_admission": "capacity"}, 200, "capacity"),
+    ({"worker_admission": "PRIVATE"}, 200, "unavailable"),
+    ({"worker_admission": []}, 200, "unavailable"),
+    ([], 200, "unavailable"),
+    ({"worker_admission": "clear"}, 503, "unavailable"),
+])
+def test_worker_admission_uses_only_recognized_loopback_responses(monkeypatch, payload, status, expected):
+    from core import agent_status
+
+    get = Mock(return_value=SimpleNamespace(status_code=status, json=lambda: payload))
+    monkeypatch.setattr(agent_status.httpx, "get", get)
+    assert agent_status.worker_admission(8888) == expected
+    get.assert_called_once_with("http://127.0.0.1:8888/admission", timeout=2, trust_env=False)
+
+
+def test_live_preflight_refuses_admission_hold_even_when_all_other_checks_pass(monkeypatch, capsys):
+    from scripts import check_environment
+
+    monkeypatch.setattr("sys.argv", ["check_environment", "--live"])
+    report = dict.fromkeys(("python_compatible", "env_file", "executor_definition", "docker", "neo4j",
+        "all_services_healthy", "managed_targets", "restricted_control_reachable", "collector_fresh",
+        "alert_delivery_enabled", "api_reachable"), True)
+    report["worker_admission"] = "worker_hold"
+    monkeypatch.setattr(check_environment, "check", lambda live: report)
+    with pytest.raises(SystemExit) as exit:
+        check_environment.main()
+    assert exit.value.code == 1
+    assert '"worker_admission": "worker_hold"' in capsys.readouterr().out
+
+
 def test_live_correlation_checks_actual_collector_condition_field(monkeypatch):
     monkeypatch.setattr("eval.live_acceptance.matching_incident", lambda *args: (
         {"condition": "OOM_KILLED", "alert_id": "INC-X"}, None))

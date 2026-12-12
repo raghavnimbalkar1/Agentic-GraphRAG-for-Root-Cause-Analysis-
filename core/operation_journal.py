@@ -135,12 +135,18 @@ def _public(row, *, receipt=False):
     return value
 
 
-def _pending_worker(db, environment):
+def _has_worker_history(db):
     table = db.execute("SELECT type FROM sqlite_master WHERE name='worker_runs'").fetchone()
     if table is None:  # Existing v1 journals have no worker history.
-        return None
+        return False
     if table[0] != "table":
         raise JournalDenied("worker_journal_invalid")
+    return True
+
+
+def _pending_worker(db, environment):
+    if not _has_worker_history(db):
+        return None
     rows = db.execute("SELECT alert_id, started_at FROM worker_runs WHERE environment=? AND state='review_pending' LIMIT 2",
                       (environment,)).fetchall()
     if len(rows) > 1:
@@ -162,7 +168,12 @@ class OperationJournal:
             elif not self.path.is_file():
                 raise JournalDenied("journal_missing")
             lock = self.path.with_name(self.path.name + ".lock")
-            fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+            try:
+                fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                new_lock = True
+            except FileExistsError:
+                fd = os.open(lock, os.O_RDWR | os.O_NOFOLLOW)
+                new_lock = False
             stream = os.fdopen(fd, "a+b")
             try:
                 fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -171,6 +182,8 @@ class OperationJournal:
             if not self.path.exists():
                 if not create:
                     raise JournalDenied("journal_missing")
+                if not new_lock:
+                    raise JournalDenied("journal_missing_with_retained_lock")
                 os.close(os.open(self.path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
             db = sqlite3.connect(self.path, timeout=2)
             db.row_factory = sqlite3.Row
@@ -314,6 +327,38 @@ class OperationJournal:
             raise
         except (sqlite3.Error, OSError, TypeError, ValueError):
             raise JournalDenied("worker_journal_unavailable") from None
+
+    def worker_admission_status(self, environment: str) -> str:
+        """Describe persisted blockers without acquiring a writer or reserving work."""
+        try:
+            lock = self.path.with_name(self.path.name + ".lock")
+            if self.path.is_symlink() or lock.is_symlink():
+                return "unavailable"
+            if not self.path.exists():
+                return "unavailable" if lock.exists() else "clear"
+            with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN")
+                _version(db)
+                barrier = db.execute("SELECT attempt_id FROM barriers WHERE environment=?", (environment,)).fetchone()
+                if db.execute("SELECT 1 FROM attempts WHERE environment=? AND closed=0 AND id IS NOT ?",
+                              (environment, barrier[0] if barrier else None)).fetchone():
+                    return "unavailable"
+                worker = _pending_worker(db, environment)
+                if barrier:
+                    attempt = _row(db, barrier[0])
+                    if attempt["environment"] != environment or attempt["closed"] or worker is not None:
+                        return "unavailable"
+                    return "controlled_hold"
+                if worker is not None:
+                    return "worker_hold"
+                if _has_worker_history(db) and db.execute(
+                    "SELECT 1 FROM worker_runs LIMIT 1 OFFSET ?", (WORKER_RUN_LIMIT - 1,)
+                ).fetchone():
+                    return "capacity"
+                return "clear"
+        except (sqlite3.Error, OSError, TypeError, ValueError):
+            return "unavailable"
 
     def acknowledge_worker(self, environment, alert_id, *, expected_started_at, approve_review=False):
         """Release a reviewed worker hold, not the consumed alert ID."""

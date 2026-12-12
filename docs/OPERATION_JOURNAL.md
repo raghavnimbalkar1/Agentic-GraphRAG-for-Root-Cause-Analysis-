@@ -74,6 +74,14 @@ returns HTTP 409; the collector holds it for attention rather than retrying
 it, and the claimed ID is not requeued after acknowledgement. The worker
 history has its own 1,000-row admission limit, with no automatic pruning.
 
+`GET /admission` is a read-only local snapshot. It distinguishes `clear`,
+`worker_hold`, `controlled_hold`, `capacity`, and `unavailable` without
+returning alert IDs, attempts or receipts. `clear` means no recorded blocker
+in the snapshot; it is not a lease or authorization. A busy writer may still
+deny admission later. A database missing while its lock file remains is
+unavailable and neither writer will reinitialize it automatically. Stop and
+inspect the retained files, including any SQLite sidecars, before recovery.
+
 ## Crash Interpretation
 
 | Recorded Stage | What Is Known | Automatic Retry |

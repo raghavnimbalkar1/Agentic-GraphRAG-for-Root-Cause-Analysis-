@@ -465,6 +465,13 @@ not new physical trials or evidence of exactly-once execution. The previous
 live Groq results remain evidence only for their recorded revisions. Physical
 acceptance of the new worker and broader repeatability remain open.
 
+The follow-up readiness check exposes a read-only worker admission state on
+the local API, separate from liveness and collector delivery. The dashboard
+and preflight refuse to start a new demo when a recorded hold, journal capacity
+limit, or unknown admission state is present. A remaining lock file prevents
+silent recreation of a lost journal. These checks do not reserve a slot or
+change any live operating state.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

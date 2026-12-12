@@ -225,11 +225,12 @@ def test_manually_reencoded_bad_receipt_cannot_restore_authority_or_refund(case,
 @pytest.mark.parametrize("change", ["missing", "replacement"])
 def test_resume_requires_same_existing_operation_journal(case, change):
     journal = case[2]["operation_journal"]
-    journal.path.rename(journal.path.with_name("old.sqlite"))
     if change == "replacement":
-        db, stream = journal._open(create=True)
-        db.close()
-        stream.close()
+        replacement = type(journal)(journal.path.with_name("replacement.sqlite"))
+        replacement.reserve(identity(environment_id="unrelated"), {}).close()
+        replacement.path.replace(journal.path)
+    else:
+        journal.path.rename(journal.path.with_name("old.sqlite"))
     driver = CountingPolicy()
     assert proceed(case, driver)["outcome"] == "rejected" and not driver.requests
 

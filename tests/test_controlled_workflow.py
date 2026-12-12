@@ -275,10 +275,11 @@ def test_replacement_after_diagnostic_lock_release_blocks_grant(rehearsal, monke
 
     def replace(*args):
         value = observe(*args)
-        case.journal.path.rename(case.journal.path.with_suffix(".old"))
         from tests.test_operation_journal import identity
 
-        case.journal.reserve(identity(environment_id="unrelated"), {}).close()
+        replacement = type(case.journal)(case.journal.path.with_suffix(".replacement"))
+        replacement.reserve(identity(environment_id="unrelated"), {}).close()
+        replacement.path.replace(case.journal.path)
         return value
 
     monkeypatch.setattr(workflow, "_observe_target", replace)

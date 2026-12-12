@@ -170,6 +170,8 @@ async def test_process_exit_blocks_new_work_until_exact_operator_review(worker, 
         status = (await http.get("/incidents/INC-crashed")).json()
         assert status["worker_review_required"] is True
         assert status["status"] == ("RESOLVED" if phase == "after_report" else "REVIEW_REQUIRED")
+        assert (await http.get("/health")).json() == {"status": "ok"}
+        assert (await http.get("/admission")).json() == {"worker_admission": "worker_hold"}
     runner.assert_not_called()
     assert (worker / "simulated-effect").exists() == (phase != "before_effect")
     with pytest.raises(JournalDenied, match="worker_review_required"):

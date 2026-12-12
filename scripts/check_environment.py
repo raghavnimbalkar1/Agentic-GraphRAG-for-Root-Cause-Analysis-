@@ -56,6 +56,7 @@ def check(live: bool) -> dict:
         result["live_checks"] = "not_requested"
         return result
     import docker
+    from core.agent_status import worker_admission
     from core.config import settings
     from core.health import SERVICES, observe_many
     from graph.graph_client import GraphClient
@@ -86,6 +87,7 @@ def check(live: bool) -> dict:
     result["alert_delivery_enabled"] = collector_ready()
     result["collector"] = collector_status()
     result["api_reachable"] = api_reachability()
+    result["worker_admission"] = worker_admission(settings.alert_listen_port) if result["api_reachable"] else "unavailable"
     result["llm_connectivity"] = "not_probed_no_paid_call"
     return result
 
@@ -99,7 +101,8 @@ def main():
     required = ["python_compatible", "env_file", "executor_definition"]
     if args.live:
         required += ["docker", "neo4j", "all_services_healthy", "managed_targets", "restricted_control_reachable", "collector_fresh", "alert_delivery_enabled", "api_reachable"]
-    raise SystemExit(0 if all(result.get(key, False) for key in required) else 1)
+    ready = all(result.get(key, False) for key in required)
+    raise SystemExit(0 if ready and (not args.live or result["worker_admission"] == "clear") else 1)
 
 
 if __name__ == "__main__":

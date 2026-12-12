@@ -44,6 +44,21 @@ async def test_api_rejects_outside_service_before_any_job_is_submitted():
     assert response.status_code == 422
 
 
+@pytest.mark.asyncio
+async def test_admission_endpoint_needs_no_graph_or_journal_initialization(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "audit_dir", tmp_path)
+    graph = Mock(side_effect=AssertionError("Graph contacted"))
+    monkeypatch.setattr(main, "GraphClient", graph)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as client:
+        response = await client.get("/admission")
+        assert response.json() == {"worker_admission": "clear"}
+        assert not list(tmp_path.iterdir())
+        (tmp_path / "controlled_operations.sqlite").write_text("PRIVATE_INVALID_FILE")
+        response = await client.get("/admission")
+        assert response.json() == {"worker_admission": "unavailable"}
+    graph.assert_not_called()
+
+
 def test_legacy_report_does_not_become_version_two_when_read(tmp_path, monkeypatch):
     from tests.helpers import make_state
     from agent.nodes.evaluator import _make_report

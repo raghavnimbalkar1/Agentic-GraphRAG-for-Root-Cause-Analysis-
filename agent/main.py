@@ -8,6 +8,7 @@ Endpoints:
                        returns RCAReport or error status
     GET  /health     → liveness check (used by Docker healthcheck)
     GET  /status     → current Neo4j + LLM connectivity status
+    GET  /admission  → read-only local alert worker admission status
 
 Run locally:
     uvicorn agent.main:app --host 0.0.0.0 --port 8888 --reload
@@ -107,6 +108,11 @@ def status():
         "llm_connectivity": "not_probed",
         "max_attempts": settings.agent_max_attempts,
     }
+
+
+@app.get("/admission")
+def admission():
+    return {"worker_admission": _operation_journal().worker_admission_status(DEFAULT_DEPLOYMENT.environment_id)}
 
 
 async def _run_incident(alert: AlertPayload) -> RCAReport:
