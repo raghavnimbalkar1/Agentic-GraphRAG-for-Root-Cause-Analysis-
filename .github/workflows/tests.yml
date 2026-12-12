@@ -40,6 +40,11 @@ jobs:
       - name: Run the unit suite
         run: python -m pytest tests/ -q
 
+      - name: Verify worker restart over loopback HTTP (simulated effects)
+        env:
+          RCA_LIVE_WORKER_TESTS: "1"
+        run: python -m pytest tests/test_worker_restart_http.py -q
+
       - name: Check Python name and import errors
         run: python -m ruff check agent core graph simulation dashboard eval scripts tests --select F
 

@@ -491,6 +491,9 @@ Acceptance: terminate/restart the worker before a call, during execution, after
 effect but before acknowledgement, and during verification. Replay may repeat
 pure reads but must not blindly repeat uncertain mutations. Test duplicate alert
 delivery and stale worker ownership. Make no unconditional exactly-once claim.
+The [loopback process rehearsal](OPERATION_JOURNAL.md#verification-scope) now
+covers these crash boundaries using actual API processes with simulated effects.
+Physical interrupted-effect acceptance is tracked separately.
 
 ### M6. Freeze the Study and Derive Results Step by Step
 

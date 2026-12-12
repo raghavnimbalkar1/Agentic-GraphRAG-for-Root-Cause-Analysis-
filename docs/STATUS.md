@@ -472,6 +472,15 @@ limit, or unknown admission state is present. A remaining lock file prevents
 silent recreation of a lost journal. These checks do not reserve a slot or
 change any live operating state.
 
+The subsequent isolated restart rehearsal passed all five crash boundaries on
+the `9245ca7` application source. Real loopback HTTP and OS process termination
+exercised the retained hold, duplicate and competing admission denials, explicit
+review and recovery of admission for a new ID only. LangGraph ran with mocked
+infrastructure/model inputs and a durable file marker in place of a repair.
+The same rehearsal is a dedicated CI step. It adds process-level M5 evidence
+without a new Groq call, Docker fault or physical recovery result. The live
+interrupted-effect acceptance gate remains open.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

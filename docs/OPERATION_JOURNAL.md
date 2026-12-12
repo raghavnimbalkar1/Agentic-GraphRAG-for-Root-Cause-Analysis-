@@ -173,6 +173,25 @@ The final offline suite passes 1,816 tests with three opt-in live checks skipped
 83 added controls and the 242-test focused group pass. Software test counts are
 not diagnostic sample sizes or physical recovery rates.
 
+The alert-worker restart rehearsal runs actual Uvicorn processes on ephemeral
+loopback ports with isolated SQLite databases. It uses the production FastAPI
+routes and LangGraph transitions but substitutes local test doubles for the
+model, Neo4j, SOP effect and verification observations. CI runs the same five
+cases explicitly. To run them locally on macOS or Linux:
+
+```bash
+RCA_LIVE_WORKER_TESTS=1 python -m pytest tests/test_worker_restart_http.py -q
+```
+
+The parent sends SIGKILL only to its owned fixture worker, at five declared
+checkpoints: before diagnosis, during the simulated execution, after the effect
+marker but before acknowledgement, during verification, and after report
+persistence. After restart, the HTTP API denies duplicate or competing repair
+admission, the controlled writer remains blocked, and local review does not
+retry any old ID. One case also checks a second HTTP worker while the first
+still holds the lock. This is process-level acceptance of the local no-replay
+guard with simulated effects, not a physical payment or Redis recovery trial.
+
 The earlier physical payment trial remains evidence for its frozen `4a12a86`
 revision, which did not contain this journal. It is not physical acceptance of
 the changed journal-backed executor. No new model request, fault injection or
