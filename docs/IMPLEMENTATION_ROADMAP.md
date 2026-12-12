@@ -172,11 +172,16 @@ Validated snapshots now have optional bounded SQLite retention, a read-only
 Version 1 keeps its original trace-free format and digest. This remains sampled,
 unattested context, not causal attribution or live trace acceptance.
 A one-shot frontend JSON error-signal adapter now retains fixed
-categories/codes, not raw logs. Source-format and offline checks pass; live
-pinned-image collection is unverified, and hard overall preemption is not yet
-implemented.
+categories/codes, not raw logs. Source-format and offline checks pass. October 29
+live checks also validated normal records and an invalid-resource error projection;
+the CLI now enforces a worker deadline. Broader live fault/log coverage, trace
+export and topology acceptance remain open.
 One hidden-payment development trial passed with manual restoration. This does
 not complete the alternative-cause, unrelated-anomaly and telemetry acceptance below.
+An opt-in [retained-observation capture command](SHADOW_CAPTURE.md) now selects
+the latest fresh failed transaction and exports declared Neo4j topology for the
+existing diagnosis/recheck interfaces. Offline bridge controls and live refusal
+of a healthy baseline passed; no live adaptive diagnosis or repair is added.
 
 Implementation areas: `core/health.py`, `core/schemas.py`,
 `simulation/application_canary.py`, collector/delivery, `graph/graph_client.py`,
@@ -311,8 +316,10 @@ Boutique scope can exhaust the allowance before a second diagnosis. A separate
 opt-in `two-epoch-v1` protocol permits 16 individually charged reads and eight
 decisions in total, with per-epoch caps and no automatic budget growth. Full-scope
 fixed-policy controls can replan under this larger allowance; this does not show
-model benefit or efficiency. Live/model acceptance, measured policy comparisons
-and M4 action/preflight binding remain open.
+model benefit or efficiency. Live/model acceptance and measured policy comparisons
+remain open. M4 now binds current candidates to read-only procedure offers;
+an explicit operator-only controlled executor is implemented but not physically
+accepted or connected to automatic dispatch.
 
 Implementation areas: retriever, reasoner, executor, evaluator, graph routers and
 typed state; extend `tests/test_agent_routing.py` and application recovery tests.
@@ -343,8 +350,31 @@ graph metadata and local code fingerprints, explicit effects/durability classes,
 observation-bound non-executing plans, identity/version/freshness guards and
 independent effect permissions. Live catalog and healthy runtime checks passed.
 The operator command is read-only. Legacy action execution is not yet bound to
-this new contract; typed prior-attempt fallbacks, constrained environments,
-single-use consumption and durability acceptance remain open.
+this new contract; typed prior-attempt fallbacks, network-script confinement,
+restart-durable consumption and recovery/durability acceptance remain open.
+
+The October 31 increment also binds the shadow controller's current candidate or
+current consistency receipt to exact, permission-filtered graph SOP choices before
+selection latency. It invalidates those offers on evidence/version changes and
+consumes one bounded selection attempt before a fresh, read-only preflight.
+It does not revive an expired diagnosis, dispatch a model or SOP, create an
+execution capability or complete M4. A new model/live acceptance trial remains
+separate from these synthetic software controls.
+
+The subsequent controlled-execution pilot adds an opaque operator-approved grant,
+one process-local attempt per controller and a network-isolated request sandbox.
+The trusted host controller performs one fixed operation only after sandbox
+cleanup and independent full-scope, current-transaction, topology, ownership and
+catalog checks. It is not an API/model tool and cannot handle network Redis
+scripts or automatic fallback. Initially this was offline-tested implementation,
+not physical acceptance. The November 1 increment adds independent sampled
+postconditions and one passed, separately approved payment-partition trial:
+two real Groq calls, one fixed SOP dispatch, four successful post-operation
+checkouts and a 120.9-second component window, without guardian reconnection.
+This is one operator-controlled development case, not model-selection benefit,
+broad adaptive acceptance, restart-safe authorization or M4 completion. Durable
+attempts and reconciliation remain M5 work. The [sanitized trial summary](../eval/results/verified/20261101/controlled_payment_recovery.json)
+records the exact scope and exclusions.
 
 Implementation areas: `core/schemas.py`, graph catalog/loading, `sops/`,
 `agent/tools/control_gateway.py`, `agent/tools/sandbox_tools.py`, executor and
@@ -396,6 +426,49 @@ independently of script exit code.
 
 ### M5. Recover Workflow State Without Repeating Unknown Effects
 
+The first [local operation-journal foundation](OPERATION_JOURNAL.md) is now
+implemented in the controlled executor: durable admission before runtime I/O,
+single-writer ownership, deployment barriers, recovery receipt persistence and
+strict terminal review. Real local subprocess-exit controls exercise each crash
+boundary with simulated effects. No new physical/model trial is claimed.
+The subsequent [passive reconciliation adapter](OPERATION_RECONCILIATION.md) now
+reviews interrupted v2 attempts using retained observations and fresh runtime
+inspection. A preview stays blocked. Explicit closure reruns the assessment and
+accepts current scoped health only, never proof of the interrupted effect or
+permission to repeat it. Request-container identity commits before creation;
+present orphans, missing witnesses and temporary containment stay blocked.
+The [opt-in diagnostic workflow checkpointer](WORKFLOW_CHECKPOINTS.md) now uses
+native synchronous SQLite checkpoints with one-shot admission and read-only
+restart inspection. It records the live controller's budget but cannot restore
+an allowance, execution grant or active candidate. Rejected persistence stops
+later epochs instead of silently restarting. These checkpoints alone do not
+continue an investigation or authorize cleanup; M5 is not complete.
+The [explicit diagnostic continuation path](DIAGNOSTIC_CONTINUATION.md) now carries
+completed known counters and elapsed time into a new evidence epoch, retires old
+candidates and claims one child under journal protection. It cannot resume unknown
+calls/effects or a repair workflow. Wider operation recovery and integration are
+still acceptance gates, not implied by this diagnostic-only increment.
+The [explicit request-sandbox cleanup path](REQUEST_SANDBOX_CLEANUP.md) now admits
+one immutable-ID removal of an exact reserved orphan. It retains original effect
+uncertainty and the deployment barrier; fresh passive health review remains
+separate. Offline crash/identity/acknowledgement controls pass, but current-source
+physical cleanup acceptance has not run. The [provider call ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
+now durably distinguishes admitted requests, known usage and unresolved usage in
+checkpointed model runs. It cannot recover an unknown external result or refund
+an allowance. The [operator workflow handoff](CONTROLLED_WORKFLOW.md) connects a
+fresh child diagnosis to one exact approved SOP, a journaled effect and bounded
+recovery verification. It cannot restore or replay a prior effect. Automatic
+worker integration remains open. A [single live payment trial](../eval/results/verified/20261211/controlled_workflow_payment.json)
+passed on the integrated `265b86f` source using the fixed diagnosis policy.
+Later bounded Groq trials verified payment and Redis recovery on the local
+testbed, including a [passing payment repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json).
+An earlier payment repeat was refused before the effect and remains a failure.
+The dashboard reads the default journal without writing or exposing raw
+receipts. The [legacy alert worker](OPERATION_JOURNAL.md#alert-worker-integration)
+now shares the local admission guard and leaves an operator-reviewed hold
+after an uncertain outcome. The worker is not wired to adaptive mutation;
+these records do not establish unattended recovery or broad M5 acceptance.
+
 Implementation areas: `agent/graph.py`, `agent/incident_manager.py`,
 `core/audit.py`, controller operation records and `agent/main.py`.
 
@@ -418,6 +491,22 @@ Acceptance: terminate/restart the worker before a call, during execution, after
 effect but before acknowledgement, and during verification. Replay may repeat
 pure reads but must not blindly repeat uncertain mutations. Test duplicate alert
 delivery and stale worker ownership. Make no unconditional exactly-once claim.
+The [loopback process rehearsal](OPERATION_JOURNAL.md#verification-scope) now
+covers these crash boundaries using actual API processes with simulated effects.
+The [Redis physical check](../eval/results/verified/20261212/m5_redis_worker_interruption.json)
+also confirms no replay after a real effect at the verification-entry boundary.
+The first attempt was retained as a harness failure. Keep other physical crash
+points and broader adaptive acceptance separate from this one-case result.
+
+**December 12 status audit.** The guard, diagnostic continuation, operator
+reconciliation and dashboard presentation are implemented. Process-level
+tests cover five interruption points; the physical Redis record covers only
+verification entry after the effect. A live observe-only preflight confirmed
+12 fresh healthy services and clear admission on the current branch. This
+does not complete M5, pass unattended adaptive execution, or establish
+physical orphan cleanup. Keep the main study and main-branch promotion gated.
+The [M5 acceptance matrix](M5_ACCEPTANCE.md) separates the remaining physical
+checks from unrelated M6-M8 evaluation and product goals.
 
 ### M6. Freeze the Study and Derive Results Step by Step
 
@@ -429,6 +518,11 @@ Begin event instrumentation with M0; begin replay comparisons with M2. Freeze th
 main physical experiment only after M0-M5 acceptance. Use the
 [journal study plan](JOURNAL_STUDY_PLAN.md) and
 [evaluation protocol](EVALUATION_PROTOCOL.md) for detailed endpoint definitions.
+
+The offline [December evidence ledger and figure](M5_DEVELOPMENT_EVIDENCE.md)
+index the development records, retain failures and the pre-fault stop, and
+separate acceptance endpoints. This is instrumentation rehearsal, not a
+protocol freeze for the main study.
 
 | Comparison ID | Arms and controlled information | Question |
 | --- | --- | --- |

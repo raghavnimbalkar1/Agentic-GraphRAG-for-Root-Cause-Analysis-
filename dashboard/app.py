@@ -33,6 +33,7 @@ from dotenv import load_dotenv
 load_dotenv(PROJECT_ROOT / ".env")
 
 from core.config import settings                       # noqa: E402
+from core import agent_status                          # noqa: E402
 from core.health import SERVICES                       # noqa: E402
 from core.telemetry import collector_status, fresh_service_statuses  # noqa: E402
 from graph.graph_client import GraphClient             # noqa: E402
@@ -41,11 +42,19 @@ from dashboard.components import rca_report            # noqa: E402
 from dashboard.components import agent_log             # noqa: E402
 from dashboard.components import skill_graph           # noqa: E402
 from dashboard.components import comparison            # noqa: E402
+from dashboard.components import controlled_operations # noqa: E402
 from dashboard.components import symptoms              # noqa: E402
 from dashboard.components import overview              # noqa: E402
 from dashboard import theme                            # noqa: E402
 
 BENCHMARK_FILE = PROJECT_ROOT / "eval" / "results" / "benchmark_all.json"
+ADMISSION_LABELS = {
+    "clear": ("No recorded hold", "good"),
+    "worker_hold": ("Worker active or held", "warn"),
+    "controlled_hold": ("Operation review pending", "warn"),
+    "capacity": ("Journal capacity reached", "warn"),
+    "unavailable": ("Admission unknown", "neutral"),
+}
 
 # Fault → sensible target choices for the demo dropdown.
 #
@@ -100,6 +109,7 @@ def _collector_alive(require_delivery: bool = True) -> bool:
 @st.fragment(run_every=5)
 def render_header() -> None:
     agent_ok = agent_log.agent_alive()
+    admission = agent_status.worker_admission(settings.alert_listen_port) if agent_ok else "unavailable"
     telemetry = collector_status()
     synced = telemetry["heartbeat_fresh"] and telemetry["graph_synced"]
     sensing = telemetry["sensing_ready"]
@@ -108,8 +118,9 @@ def render_header() -> None:
         ("Telemetry", "Sensing" if sensing else telemetry["state"].replace("_", " ").title(),
          "good" if sensing else "warn"),
         ("Graph sync", "Synchronized" if synced else "Unavailable", "good" if synced else "neutral"),
-        ("Execution", "Delivery enabled" if telemetry["delivery_enabled"] else "Observation only",
+        ("Delivery", "Enabled" if telemetry["delivery_enabled"] else "Observation only",
          "good" if telemetry["delivery_enabled"] else "warn"),
+        ("Admission", *ADMISSION_LABELS[admission]),
     ])
 
 
@@ -121,11 +132,15 @@ def tab_live_console(gc: GraphClient) -> None:
     with ctrl:
         st.subheader("Scenario controls")
 
-        if not agent_log.agent_alive():
+        agent_ok = agent_log.agent_alive()
+        admission = agent_status.worker_admission(settings.alert_listen_port) if agent_ok else "unavailable"
+        if not agent_ok:
             st.error(
                 "Agent server is offline. Start it with:\n\n"
                 "`python -m agent.main`"
             )
+        elif admission != "clear":
+            st.warning(ADMISSION_LABELS[admission][0])
 
         fault = st.selectbox(
             "Fault type",
@@ -136,7 +151,8 @@ def tab_live_console(gc: GraphClient) -> None:
 
         st.markdown("")
         run = st.button("Inject fault", icon=":material/play_arrow:",
-                        type="primary", use_container_width=True, disabled=not _collector_alive())
+                        type="primary", use_container_width=True,
+                        disabled=admission != "clear" or not _collector_alive())
         reset = st.button("Reset scenario", icon=":material/restart_alt:",
                           use_container_width=True)
         # The dependency graph below reads live health from Neo4j, which the
@@ -180,6 +196,10 @@ def tab_live_console(gc: GraphClient) -> None:
         if not _collector_alive() or unknown or unhealthy:
             st.error("A fresh, complete healthy baseline and active collector are required.")
             return
+        admission = agent_status.worker_admission(settings.alert_listen_port)
+        if admission != "clear":
+            st.warning(ADMISSION_LABELS[admission][0])
+            return
         _run_live_scenario(gc, fault, target, graph_slot, timeline_slot)
 
 
@@ -217,9 +237,6 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
     redraw the graph each tick so the red→green transition is visible. When the
     agent finishes, render the timeline + RCA report from the audit file.
     """
-    # Snapshot which audit reports exist so we can detect the new one.
-    from simulation.incident_tracking import matching_incident
-
     status_box = timeline_slot.status(
         f"Injecting **{fault}** on **{target}** — the telemetry collector will "
         f"detect it and raise the incident (no manual alert)…",
@@ -230,14 +247,13 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
 
     # Live poll loop. The injector only breaks things; the telemetry collector
     # detects the degradation (~5-10s) and fires the alert, then the agent
-    # resolves it. So we wait for a NEW audit report to appear (the resolution
-    # signal) rather than for the injection thread to finish — redrawing the
-    # graph each tick so the red→green transition is visible throughout.
-    report = None
+    # resolves it. Wait for a matching incident outcome or review hold rather
+    # than for the injection thread to finish.
+    outcome, report = "waiting", None
     last_signature = None
     max_wait = 150  # seconds hard cap (covers detect + multi-SOP fallback)
-    t0 = time.time()
-    while time.time() - t0 < max_wait:
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < max_wait:
         # Redraw graph if observed health changed.
         try:
             statuses = fresh_service_statuses(gc.get_service_snapshot())
@@ -262,19 +278,30 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
                               state="error")
             return
 
-        # Has the agent written a new audit report (incident concluded)?
         try:
-            event, report = matching_incident(target, handle.started_at)
+            outcome, report = agent_log.scenario_outcome(target, handle.started_at)
         except ValueError as exc:
             status_box.update(label=str(exc), state="error")
             return
-        if report is not None:
+        if outcome != "waiting":
             break
 
         time.sleep(0.6)
 
     # Final graph redraw (should be all-green again post-resolution).
     components_html_in(graph_slot, gc)
+
+    review_labels = {
+        "review_required": "Worker review required. An unconfirmed run is still held.",
+        "review_unknown": "Worker review state unavailable. Outcome not confirmed.",
+        "delivery_attention": "Alert delivery requires attention. Outcome not confirmed.",
+    }
+    if outcome in review_labels:
+        status_box.update(label=review_labels[outcome], state="error", expanded=True)
+        if report is not None:
+            st.subheader("Retained RCA report")
+            rca_report.render_report(report)
+        return
 
     if report is None:
         status_box.update(
@@ -874,6 +901,8 @@ def main() -> None:
             st.Page(lambda: _graph_page(tab_live_console), title="Incident console",
                     icon=":material/emergency_home:", url_path="console"),
             st.Page(tab_history, title="Incident history", icon=":material/receipt_long:", url_path="incidents"),
+            st.Page(controlled_operations.render, title="Controlled operations", icon=":material/fact_check:",
+                    url_path="controlled-operations"),
         ],
         "Knowledge": [
             st.Page(lambda: _graph_page(tab_architecture), title="Dual graph", icon=":material/hub:", url_path="graphs"),
@@ -895,6 +924,7 @@ def main() -> None:
         "Transaction symptoms": "Checkout observations, component evidence and symptom episodes",
         "Incident console": "Controlled scenarios and live incident outcomes",
         "Incident history": "Retained RCA reports and verification evidence",
+        "Controlled operations": "Journaled attempts and review status",
         "Dual graph": "Infrastructure dependencies and approved remediation procedures",
         "Evaluation": "Versioned experiments, source artifacts and measured outcomes",
         "Baseline comparisons": "Controlled localization across graph and text baselines",
@@ -902,7 +932,8 @@ def main() -> None:
     }
     theme.page_header("Operations overview" if page.title == "Overview" else page.title,
                       section, subtitles[page.title], settings.llm_provider.value, settings.llm_model)
-    render_header()
+    if page.title != "Controlled operations":
+        render_header()
     page.run()
 
 

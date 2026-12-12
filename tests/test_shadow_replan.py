@@ -48,15 +48,17 @@ def test_slow_decision_cannot_restart_the_evidence_freshness_clock():
 
 
 def epoch(index=0, *, statuses=None, previous=None, edges=EDGES, outcome="failed", instances=None,
-          include_history=True, offset=None):
+          include_history=True, offset=None, failed_step="checkout"):
     cutoff = BASE + timedelta(seconds=index * 5 if offset is None else offset)
     stamp = cutoff - timedelta(seconds=1)
     provenance = {"environment_id": REGISTRY.environment_id, "registry_revision": REGISTRY.revision,
                   "registry_digest": REGISTRY.digest}
     identifier = f"SYMOBS-{index + 1:032x}"
-    steps = [{"step": name, "success": outcome == "healthy" or name != "checkout",
-              "status_code": 500 if outcome != "healthy" and name == "checkout" else 200, "latency_s": 0.01}
-             for name in ["home", "add_cart", "read_cart", "checkout", "cleanup_cart"]]
+    ordered = ["home", "add_cart", "read_cart", "checkout"]
+    names = ordered if outcome == "healthy" else ordered[:ordered.index(failed_step) + 1]
+    steps = [{"step": name, "success": outcome == "healthy" or name != failed_step,
+              "status_code": 500 if outcome != "healthy" and name == failed_step else 200, "latency_s": 0.01}
+             for name in [*names, "cleanup_cart"]]
     symptom = SymptomObservation(**provenance, evidence_id=identifier, started_at=stamp - timedelta(seconds=1),
         measured_at=stamp, collected_at=stamp, outcome=outcome, quality="unknown" if outcome == "unknown" else "observed",
         steps=steps)

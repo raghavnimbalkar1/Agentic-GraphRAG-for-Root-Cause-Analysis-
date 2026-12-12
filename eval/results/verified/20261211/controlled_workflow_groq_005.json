@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "236629159ed48a2f70eaf7adb6cd899464b8c648",
+  "environment": "local-online-boutique",
+  "checkout_image": "rca-checkout-reconnect:v0.10.5-2",
+  "checkout_image_matched_provider_free_pass": true,
+  "fault": "paymentservice-network-disconnection",
+  "passed": true,
+  "outcome": "verified_recovery_window",
+  "offline_admission_replay": {
+    "old_reservation": 8052,
+    "new_reservation": 7902,
+    "local_rolling_token_ceiling": 8000,
+    "output_cap_unchanged": 768,
+    "evidence_message_unchanged": true,
+    "native_schema_unchanged": true,
+    "network_requests": 0
+  },
+  "baseline_checkout_http": 200,
+  "baseline_component_rounds": 2,
+  "post_fault_checkout_http": [500, 500, 500],
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 2,
+    "approved_maximum": 4,
+    "known_reported_tokens": 9025,
+    "usage_complete": true,
+    "sdk_retries": 0,
+    "cache": false,
+    "second_request_reservation": 7829,
+    "second_request_reported_tokens": 6274,
+    "terminal_reply_after_child_capture_seconds": 62.547,
+    "screened_target": "paymentservice"
+  },
+  "fresh_recheck": {
+    "outcome": "consistent",
+    "scoped_services": 8,
+    "freshness_limit_seconds": 30,
+    "oldest_scope_observation_at_dispatch_seconds": 6.512,
+    "journal_linked": true
+  },
+  "execution": {
+    "skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "operation_confirmed": true,
+    "request_sandbox_removed_before_effect": true,
+    "original_endpoint_ip_preserved": true,
+    "checkout_process_unchanged": true,
+    "guardian_reconnected_endpoint": false,
+    "trial_barrier_retained": true
+  },
+  "verification": {
+    "checkout_http": [200, 200, 200, 200],
+    "sampled_component_rounds": 25,
+    "healthy_component_rounds": 24,
+    "soak_observed_seconds": 121.829,
+    "verification_elapsed_seconds": 143.114
+  },
+  "follow_up": {
+    "checkout_http": 200,
+    "fresh_healthy_graph_services": 12,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitations": [
+    "single-frozen-development-scenario-on-opt-in-checkout-image",
+    "operator-approved-graph-procedure-not-model-selected-remediation",
+    "not-a-repeat-run-rate-or-broad-M5-acceptance"
+  ]
+}

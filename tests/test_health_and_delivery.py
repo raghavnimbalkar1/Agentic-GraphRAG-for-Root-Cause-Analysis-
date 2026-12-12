@@ -118,6 +118,19 @@ def test_failed_probe_container_is_removed():
     assert "volumes" not in client.containers.run.call_args.kwargs
 
 
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_probe_cleanup_failure_cannot_report_healthy(exit_code):
+    client = Mock()
+    probe = client.containers.run.return_value
+    probe.wait.return_value = {"StatusCode": exit_code}
+    probe.logs.return_value = b'{"cartservice":{"status":"HEALTHY","detail":"ready"}}'
+    probe.remove.side_effect = RuntimeError("PRIVATE-DAEMON-ERROR")
+    result = grpc_readiness(client, ["cartservice"])
+    assert result["cartservice"].status == "UNKNOWN"
+    assert result["cartservice"].detail == "Readiness probe cleanup unconfirmed"
+    assert "PRIVATE" not in result["cartservice"].detail
+
+
 def test_missing_second_observation_cannot_reuse_healthy_evidence(monkeypatch):
     from agent.nodes import evaluator
     client = Mock()
@@ -235,6 +248,59 @@ async def test_incidents_are_serialized(tmp_path, monkeypatch):
     alerts = [AlertPayload(service="frontend", error_type="DEGRADED", message="failure") for _ in range(3)]
     await asyncio.gather(*(manager.submit(alert, run) for alert in alerts))
     assert peak == 1
+
+
+@pytest.mark.asyncio
+async def test_queue_capacity_does_not_consume_new_id_or_reject_active_duplicate(tmp_path, monkeypatch):
+    from agent.incident_manager import IncidentBusy
+
+    monkeypatch.setattr("agent.incident_manager.read_report", lambda _identifier: None)
+    manager = IncidentManager(tmp_path / "incidents.sqlite", max_pending=1)
+    first, second = [AlertPayload(service="frontend", error_type="DEGRADED", message="fault") for _ in range(2)]
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def run(payload):
+        started.set()
+        await release.wait()
+        return payload.alert_id
+
+    active = asyncio.create_task(manager.submit(first, run))
+    await started.wait()
+    joining = asyncio.create_task(manager.submit(first, run))
+    try:
+        with pytest.raises(IncidentBusy):
+            await manager.submit(second, run)
+    finally:
+        release.set()
+    assert await active == await joining == first.alert_id
+    assert await manager.submit(second, run) == second.alert_id
+
+
+@pytest.mark.asyncio
+async def test_waiting_incident_expires_without_interrupting_active_work(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.incident_manager.read_report", lambda _identifier: None)
+    path = tmp_path / "incidents.sqlite"
+    manager = IncidentManager(path, queue_wait=0.02)
+    first, second = [AlertPayload(service="frontend", error_type="DEGRADED", message="fault") for _ in range(2)]
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def run(payload):
+        assert payload.alert_id == first.alert_id
+        started.set()
+        await release.wait()
+        return "complete"
+
+    active = asyncio.create_task(manager.submit(first, run))
+    await started.wait()
+    try:
+        with pytest.raises(IncidentConflict, match="expired before execution"):
+            await manager.submit(second, run)
+        assert not active.done()
+        with pytest.raises(IncidentConflict, match="Interrupted"):
+            await IncidentManager(path).submit(second, run)
+    finally:
+        release.set()
+    assert await active == "complete"
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_local": "2026-12-12",
+  "timezone": "Asia/Kolkata",
+  "source_revision": "14f9537c0eb63ae7e1d48c748e10cef1c3a496db",
+  "environment": "local-online-boutique",
+  "checkout_image": "rca-checkout-reconnect:v0.10.5-2",
+  "checkout_image_matched_prior_trial": true,
+  "scenario": "payment-network-partition-repeat",
+  "passed": true,
+  "outcome": "verified_recovery_window",
+  "baseline_checkout_http": 200,
+  "post_fault_checkout_http": [500, 500, 500],
+  "model": {
+    "provider": "groq",
+    "name": "openai/gpt-oss-120b",
+    "actual_requests": 2,
+    "approved_maximum": 4,
+    "known_reported_tokens": 8602,
+    "usage_complete": true,
+    "sdk_retries": 0,
+    "cache": false,
+    "first_action": "abstain",
+    "first_abstention_accepted": false,
+    "second_request_reservation": 7550,
+    "local_rolling_token_ceiling": 8000,
+    "terminal_reply_after_child_capture_seconds": 62.340,
+    "screened_target": "paymentservice"
+  },
+  "fresh_recheck": {
+    "outcome": "consistent",
+    "scoped_services": 8,
+    "freshness_limit_seconds": 30,
+    "oldest_scope_observation_at_dispatch_seconds": 13.370,
+    "journal_linked": true
+  },
+  "execution": {
+    "skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "operation_confirmed": true,
+    "payment_endpoint_failure": null,
+    "request_sandbox_removed_before_effect": true,
+    "original_endpoint_ip_preserved": true,
+    "checkout_process_unchanged": true,
+    "guardian_reconnected_endpoint": false,
+    "journal_stage": "verified_recovery_window",
+    "trial_barrier_retained": true
+  },
+  "verification": {
+    "checkout_http": [200, 200, 200, 200],
+    "sampled_component_rounds": 24,
+    "healthy_component_rounds": 23,
+    "soak_observed_seconds": 125.268,
+    "verification_elapsed_seconds": 153.779
+  },
+  "follow_up": {
+    "checkout_http": 200,
+    "fresh_healthy_graph_services": 12,
+    "new_readiness_probe_leftovers": 0
+  },
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "limitations": [
+    "one-repeat-pass-not-an-estimate-of-repeatability",
+    "earlier-payment-endpoint-preflight-refusal-not-reproduced-or-explained",
+    "operator-approved-graph-repair-not-an-unattended-worker-run"
+  ]
+}

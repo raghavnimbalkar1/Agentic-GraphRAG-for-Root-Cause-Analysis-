@@ -8,6 +8,7 @@ from docker.models.containers import Container
 from agent.tools import sandbox_tools
 from agent.tools.control_gateway import ControlSession
 from core.config import settings
+from core.payment_endpoint import capture_payment_endpoint
 
 
 def managed_target():
@@ -105,6 +106,74 @@ def test_partition_repair_reconnects_only_after_restart():
     assert control.authorize(control.token, "restart")["success"]
     assert order == ["restart", "connect"]
     client.networks.get.return_value.connect.assert_called_once_with(target, aliases=["paymentservice"])
+
+
+@pytest.fixture
+def payment_bridge():
+    client, target, network = Mock(), managed_target(), Mock()
+    target.id, target.name = "a" * 64, "paymentservice"
+    target.attrs["State"] = {"Running": True, "Paused": False}
+    network.id, network.name = "b" * 64, "boutique-sim"
+    network.attrs = {"Driver": "bridge", "EnableIPv6": False, "IPAM": {"Config": [
+        {"Subnet": "172.21.0.0/16", "Gateway": "172.21.0.1"}]}, "Containers": {},
+        "Labels": {"com.docker.compose.network": network.name}}
+    links = target.attrs["NetworkSettings"]["Networks"]
+    links[network.name] = {"NetworkID": network.id, "IPAddress": "172.21.0.3", "Aliases": [target.name]}
+    client.containers.get.return_value, client.networks.get.return_value = target, network
+    saved = capture_payment_endpoint(client)
+    links.clear()
+    control = ControlSession(client, settings.sops_dir / "container/restart.sh", target.name, 30, payment_endpoint=saved)
+    return control, target, network, links
+
+
+def test_partition_restart_reattaches_original_ipv4_once(payment_bridge):
+    control, target, network, links = payment_bridge
+
+    def attach(container, *, ipv4_address, aliases):
+        assert container is target
+        target.restart.assert_called_once_with(timeout=5)
+        links[network.name] = {"NetworkID": network.id, "IPAddress": ipv4_address, "Aliases": aliases}
+
+    network.connect.side_effect = attach
+    first = control.authorize(control.token, "restart")
+    assert first["success"] and control.authorize(control.token, "restart") == first
+    network.connect.assert_called_once_with(target, aliases=["paymentservice"], ipv4_address="172.21.0.3")
+    control.client.networks.get.assert_called_with(network.id)
+
+
+@pytest.mark.parametrize("condition,reason", [
+    ("occupied", "payment_address_in_use"),
+    ("after_restart", "payment_address_in_use"),
+    ("attached", "payment_is_not_detached"),
+    ("wrong_network", "payment_endpoint_network_mismatch"),
+    ("wrong_instance", "payment_endpoint_owner_mismatch"),
+    ("unexpected_ip", "payment_endpoint_not_restored"),
+])
+def test_partition_binding_rejects_runtime_drift(payment_bridge, condition, reason):
+    control, target, network, links = payment_bridge
+
+    def occupy(**_):
+        network.attrs["Containers"]["c" * 64] = {"IPv4Address": "172.21.0.3/16"}
+
+    if condition == "occupied":
+        occupy()
+    elif condition == "after_restart":
+        target.restart.side_effect = occupy
+    elif condition == "attached":
+        links["another-network"] = {}
+    elif condition == "wrong_network":
+        network.id = "c" * 64
+    elif condition == "wrong_instance":
+        target.id = "c" * 64
+    else:
+        links_on_connect = {"NetworkID": network.id, "IPAddress": "172.21.0.4", "Aliases": [target.name]}
+        network.connect.side_effect = lambda *a, **k: links.update({network.name: links_on_connect})
+    with pytest.raises(ValueError, match=reason):
+        control.authorize(control.token, "restart")
+    assert not control.authorize(control.token, "restart")["success"]
+    assert target.restart.call_count == int(condition in {"after_restart", "unexpected_ip"})
+    assert network.connect.call_count == int(condition == "unexpected_ip")
+    network.disconnect.assert_not_called()
 
 
 def sandbox(monkeypatch, failure=None):

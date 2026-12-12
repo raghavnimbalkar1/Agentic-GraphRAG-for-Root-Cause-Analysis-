@@ -61,6 +61,72 @@ def test_preflight_checks_api_liveness_without_a_model_request(monkeypatch):
     assert not api_reachability()
 
 
+@pytest.mark.parametrize("payload,status,expected", [
+    ({"worker_admission": "clear"}, 200, "clear"),
+    ({"worker_admission": "worker_hold"}, 200, "worker_hold"),
+    ({"worker_admission": "controlled_hold"}, 200, "controlled_hold"),
+    ({"worker_admission": "capacity"}, 200, "capacity"),
+    ({"worker_admission": "PRIVATE"}, 200, "unavailable"),
+    ({"worker_admission": []}, 200, "unavailable"),
+    ([], 200, "unavailable"),
+    ({"worker_admission": "clear"}, 503, "unavailable"),
+])
+def test_worker_admission_uses_only_recognized_loopback_responses(monkeypatch, payload, status, expected):
+    from core import agent_status
+
+    get = Mock(return_value=SimpleNamespace(status_code=status, json=lambda: payload))
+    monkeypatch.setattr(agent_status.httpx, "get", get)
+    assert agent_status.worker_admission(8888) == expected
+    get.assert_called_once_with("http://127.0.0.1:8888/admission", timeout=2, trust_env=False)
+
+
+def test_live_preflight_refuses_admission_hold_even_when_all_other_checks_pass(monkeypatch, capsys):
+    from scripts import check_environment
+
+    monkeypatch.setattr("sys.argv", ["check_environment", "--live"])
+    report = dict.fromkeys(("python_compatible", "env_file", "executor_definition", "docker", "neo4j",
+        "all_services_healthy", "managed_targets", "restricted_control_reachable", "collector_fresh",
+        "alert_delivery_enabled", "api_reachable"), True)
+    report["worker_admission"] = "worker_hold"
+    monkeypatch.setattr(check_environment, "check", lambda live: report)
+    with pytest.raises(SystemExit) as exit:
+        check_environment.main()
+    assert exit.value.code == 1
+    assert '"worker_admission": "worker_hold"' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("change", ["none", "delivery", "collector_stale", "legacy", "graph_stale",
+                                    "missing_service", "storefront_down", "old_agent", "worker_hold"])
+def test_observe_only_preflight_requires_fresh_complete_baseline(monkeypatch, change):
+    from core.registry import DEFAULT_DEPLOYMENT
+    from scripts import check_environment
+
+    telemetry = {"schema_version": 2, "state": "observe_only", "delivery_enabled": change == "delivery",
+                 "sensing_ready": change != "collector_stale", "graph_synced": True}
+    if change == "legacy":
+        telemetry["schema_version"] = 1
+    snapshot = {service: {"status": "HEALTHY", "age_seconds": 1} for service in DEFAULT_DEPLOYMENT.by_name}
+    if change == "missing_service":
+        del snapshot["redis-cart"]
+    if change == "graph_stale":
+        snapshot["redis-cart"]["age_seconds"] = 31
+    graph = Mock()
+    graph.get_service_snapshot.return_value = snapshot
+    monkeypatch.setattr("core.telemetry.collector_status", lambda: telemetry)
+    monkeypatch.setattr("graph.graph_client.GraphClient", lambda: graph)
+    monkeypatch.setattr(check_environment, "api_reachability", lambda: True)
+    monkeypatch.setattr("core.agent_status.worker_admission", lambda _: {
+        "old_agent": "unavailable", "worker_hold": "worker_hold",
+    }.get(change, "clear"))
+    get = Mock(return_value=httpx.Response(503 if change == "storefront_down" else 200))
+    monkeypatch.setattr(check_environment.httpx, "get", get)
+    result = check_environment.observe_only_baseline()
+    assert result["ready"] is (change == "none")
+    assert result["checkout"] == "not_run"
+    get.assert_called_once_with("http://127.0.0.1:8080/", timeout=3, trust_env=False)
+    graph.close.assert_called_once()
+
+
 def test_live_correlation_checks_actual_collector_condition_field(monkeypatch):
     monkeypatch.setattr("eval.live_acceptance.matching_incident", lambda *args: (
         {"condition": "OOM_KILLED", "alert_id": "INC-X"}, None))

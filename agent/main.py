@@ -8,6 +8,7 @@ Endpoints:
                        returns RCAReport or error status
     GET  /health     → liveness check (used by Docker healthcheck)
     GET  /status     → current Neo4j + LLM connectivity status
+    GET  /admission  → read-only local alert worker admission status
 
 Run locally:
     uvicorn agent.main:app --host 0.0.0.0 --port 8888 --reload
@@ -20,13 +21,17 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 
 from core import get_logger, setup_logging, settings
-from core.schemas import AlertPayload, RCAReport
+from core.audit import read_report, write_report
+from core.schemas import AlertPayload, RCAReport, ResolutionStatus
 from graph.graph_client import GraphClient
 from agent.graph import agent_graph
+from core.operation_journal import JournalDenied, OperationJournal
+from core.registry import DEFAULT_DEPLOYMENT
 
 log = get_logger(__name__)
 
@@ -106,13 +111,16 @@ def status():
     }
 
 
+@app.get("/admission")
+def admission():
+    return {"worker_admission": _operation_journal().worker_admission_status(DEFAULT_DEPLOYMENT.environment_id)}
+
+
 async def _run_incident(alert: AlertPayload) -> RCAReport:
     from agent.nodes.ingest import ingest_alert
     from agent.nodes.evaluator import _make_report
-    from core.audit import write_report
-    from core.schemas import ResolutionStatus
 
-    initial = {"alert_raw": alert.model_dump(mode="json")}
+    initial = {"alert_raw": alert.model_dump(mode="json"), "work_deadline": time.monotonic() + 180}
     partial = ingest_alert(initial)
     try:
         async for updates in agent_graph.astream(initial, stream_mode="updates"):
@@ -138,30 +146,73 @@ def _response(report: RCAReport) -> dict:
     }
 
 
+def _operation_journal() -> OperationJournal:
+    return OperationJournal(settings.audit_dir / "controlled_operations.sqlite")
+
+
+def _worker_review_required(alert_id: str) -> bool:
+    try:
+        pending = _operation_journal().pending_worker(DEFAULT_DEPLOYMENT.environment_id)
+    except JournalDenied as exc:
+        raise HTTPException(status_code=503, detail="Worker review state unavailable") from exc
+    return pending is not None and pending["alert_id"] == alert_id
+
+
+def _incident_response(report: RCAReport) -> dict:
+    result = _response(report)
+    if _worker_review_required(report.alert_id):
+        result["worker_review_required"] = True
+    return result
+
+
+async def _run_guarded_incident(alert: AlertPayload) -> RCAReport:
+    from agent.incident_manager import IncidentConflict
+
+    try:
+        with _operation_journal().worker_guard(DEFAULT_DEPLOYMENT.environment_id, alert.alert_id) as complete:
+            report = await _run_incident(alert)
+            if report.alert_id != alert.alert_id:
+                raise IncidentConflict("Worker result did not match the admitted incident")
+            clean_resolution = (
+                report.resolution_status == ResolutionStatus.RESOLVED and report.all_services_healthy
+                and bool(report.execution_history)
+                and all(item.success and item.sandbox_cleaned for item in report.execution_history)
+            )
+            no_operation = report.resolution_status == ResolutionStatus.ESCALATED and not report.execution_history
+            if (clean_resolution or no_operation) and read_report(alert.alert_id) == report:
+                complete()
+            return report
+    except JournalDenied as exc:
+        raise IncidentConflict(str(exc)) from None
+
+
 @app.post("/alert", response_model=None)
 async def handle_alert(alert: AlertPayload, request: Request):
-    from agent.incident_manager import IncidentConflict
+    from agent.incident_manager import IncidentBusy, IncidentConflict
     from core.health import SERVICES
     if alert.service not in SERVICES:
         raise HTTPException(status_code=422, detail="Service is outside the supported deployment")
     try:
-        report = await request.app.state.incidents.submit(alert, _run_incident)
+        report = await request.app.state.incidents.submit(alert, _run_guarded_incident)
+    except IncidentBusy as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except IncidentConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return _response(report)
+    return _incident_response(report)
 
 
 @app.get("/incidents/{alert_id}")
 def incident_status(alert_id: str, request: Request):
-    from core.audit import read_report
     try:
         report = read_report(alert_id)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    if report:
-        return _response(report)
     if alert_id in request.app.state.incidents.jobs:
         return {"alert_id": alert_id, "status": "IN_PROGRESS"}
+    if report:
+        return _incident_response(report)
+    if _worker_review_required(alert_id):
+        return {"alert_id": alert_id, "status": "REVIEW_REQUIRED", "worker_review_required": True}
     raise HTTPException(status_code=404, detail="Incident not found")
 
 

@@ -1,0 +1,45 @@
+{
+  "protocol": "bounded local worker interruption, development validation",
+  "application_revision": "a5a0130c16ab538c2e0d1ac5718c27edebc2c834",
+  "target": "redis-cart",
+  "observed_condition": "OOM_KILLED",
+  "condition_interpretation": "Measured temporary memory cap, not a kernel kill",
+  "procedure": "Redis_Restart_SOP",
+  "selection": "Fixed trial policy only after real Neo4j returned one exact matching procedure",
+  "evidence_age_limit_seconds": 30,
+  "provider_calls": 0,
+  "automatic_delivery": false,
+  "trials": [
+    {
+      "trial": 1,
+      "outcome": "failed",
+      "detection_seconds": 12.35,
+      "reason": "Harness read the collector heartbeat from the isolated worker audit directory; no procedure dispatched",
+      "procedure_executions": 0,
+      "worker_interrupted": false,
+      "guardian_reset_config": true,
+      "final_checkout_passed": true,
+      "final_healthy_services": 12
+    },
+    {
+      "trial": 2,
+      "outcome": "passed",
+      "harness_correction": "Separate live collector evidence directory from the isolated worker journal",
+      "detection_seconds": 10.96,
+      "sandbox_seconds": 2.317,
+      "procedure_executions": 1,
+      "docker_start_events": 1,
+      "docker_restart_events": 1,
+      "worker_interrupted": true,
+      "interruption_boundary": "Independent verification entry after sandbox return and cleanup",
+      "duplicate_alert_http": 409,
+      "distinct_alert_http": 409,
+      "review_hold_retained": true,
+      "terminal_rca_report_written": false,
+      "guardian_reset_config": false,
+      "final_checkout_passed": true,
+      "final_healthy_services": 12
+    }
+  ],
+  "scope": "Physical verification-entry interruption after one sandboxed Redis restart. Checkout recovery was independently observed, not recorded by the interrupted agent. This is not an autonomous diagnosis, MTTR, or exactly-once result."
+}

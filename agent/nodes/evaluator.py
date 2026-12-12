@@ -166,6 +166,9 @@ def evaluate_and_route(state: AgentState) -> AgentState:
     if terminal is None and attempt >= state.get("max_attempts", 5):
         terminal = ResolutionStatus.ESCALATED
         detail = detail or "Attempt budget exhausted"
+    if terminal is None and (deadline := state.get("work_deadline")) is not None and time.monotonic() >= deadline:
+        terminal = ResolutionStatus.ESCALATED
+        detail = detail or "Incident work budget expired; no fallback admitted"
     attempts = list(state.get("attempts", []))
     attempts.append({
         "attempt": attempt, "target": root, "condition": condition,

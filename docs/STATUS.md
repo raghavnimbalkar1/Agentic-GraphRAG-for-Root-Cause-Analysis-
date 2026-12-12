@@ -25,21 +25,898 @@ M3 opt-in time-indexed evidence and reproducible post-run assessment: **2026-10-
 M3 approved paired layout model comparison: **2026-10-25** (16 real requests;
 both full arms failed, with accepted but expired second-epoch candidates).
 
+## Current Implementation Increment: October 31
+
+The shadow investigation now binds its own current supported candidate, or its
+current fresh-evidence consistency receipt, to typed read-only procedure choices.
+The graph supplies exact SOP names/targets/triggers; effect permissions and
+numeric evidence filter the choices before selection. Version/instance/evidence
+changes and expiry withdraw pending offers. One bounded response can select an
+offered name or abstain; a new target observation, runtime inspection and catalog
+recapture still gate eligibility. These methods never authorize or dispatch a repair.
+
+Synthetic controls cover payment-to-checkout relocalization, policy-dependent CPU
+choices, fallback/data-loss denial, drift, stale/unknown/rewritten evidence,
+invalid selections, interruptions and concurrent consumption. No provider,
+Docker probe, fault or repair was run for this increment. This is progress on
+M3-to-M4 integration, not completed M4, live adaptive recovery or a new research
+accuracy result. The legacy workflow and automatic-delivery setting are unchanged;
+`main` is not promoted. [Procedure binding details](PROCEDURE_CONTRACTS.md#binding-a-current-diagnosis-to-procedure-choices)
+describe the remaining execution and durability gates.
+Verification: 63 new binding controls; 285 focused checks passed; the full suite
+passed 1,572 tests with three opt-in live tests skipped. F-lint, whitespace and
+194 local documentation links also passed. These are software test counts, not
+incident sample sizes or diagnostic accuracy measurements.
+
+The subsequent operator-controlled increment adds an opaque one-use execution
+grant and a network-isolated request sandbox for the five controlled wrapper
+implementations. It is explicitly operator-invoked, not a model/API/dashboard
+tool or automatic worker path. Cleanup precedes target mutation; fresh full-scope
+observations, current matching failed transaction, observe-only collector,
+unchanged topology/catalog and exact ownership/instance gate the fixed host
+operation. Network Redis scripts and automatic fallback are excluded. Success
+records an operation, not application recovery. Uncertain effects cannot retry.
+
+All 83 new execution controls pass; the complete suite passes **1,655 tests**,
+with three opt-in live checks skipped. Installed-SDK serialization is exercised
+without Docker I/O. A real read-only Docker check reported **manually paused**;
+no fault, repair, new model request or physical acceptance ran. The new path
+remains a controlled pilot awaiting physical acceptance, postcondition/relapse
+verification and restart-durable attempts. M4/M5 and main-promotion gates remain
+open. [Controlled execution boundaries](PROCEDURE_CONTRACTS.md#operator-controlled-execution-pilot)
+distinguish this from the older autonomous fixed-catalog workflow.
+
+### November 1: Post-Operation Verification
+
+The controlled path now has a separately approved, one-attempt recovery verifier:
+two component/checkout confirmations, at least a 120-second sampled component
+soak, two final component/checkout confirmations and a fresh scoped graph check.
+Unknown evidence, instance changes, failed checkout, recurrence and interruptions
+cannot produce verified recovery. CPU containment remains mitigation, not a
+durable defect fix. Readiness-probe cleanup uncertainty now returns `UNKNOWN`.
+
+The offline suite passes **1,733 tests**, with three opt-in live checks skipped;
+78 added controls cover recovery and readiness cleanup. These are software tests,
+not incident samples. One separately approved, frozen physical development trial
+on `4a12a86` then passed the combined path: a real payment network partition,
+two fresh Groq calls, a fresh-observation consistency check, one exact graph SOP,
+one network-disabled request sandbox and one fixed controller restart/reconnect.
+Four post-operation checkout transactions passed around a **120.9-second** sampled
+component window. The first readiness sample was degraded during initial
+settling; it remains in the record. There was no observed recurrence after the
+two initial confirmations. The guardian did not reconnect the endpoint.
+
+All eight allowed private checkouts were accounted for, including the two
+deliberately failing fault observations. The model reported 8,946 tokens. This
+was deterministic selection of the sole approved SOP, not LLM skill-selection
+evaluation. The verifier took 145.7 seconds; that is not an MTTR benchmark.
+All 12 services and the final graph were healthy; no intent sandbox remained.
+Automatic delivery remains disabled and `main` remains unpromoted. One controlled
+case does not complete M4/M5, broad autonomy, held-out or durable-repair acceptance.
+[Sanitized trial summary](../eval/results/verified/20261101/controlled_payment_recovery.json)
+retains the scope, counts and limitations without private prompts or runtime IDs.
+[Recovery policy and limits](PROCEDURE_CONTRACTS.md#bounded-post-operation-verification)
+describe the exact scope and remaining M4/M5 boundaries.
+
+### November 1: Restart-Persistent Admission Foundation
+
+The controlled executor now commits its attempt and deployment barrier to a
+local SQLite journal before Docker opens, then commits effect admission before
+the fixed operation. A new controller/process cannot bypass an unreviewed
+attempt. Recovery receipts are also persisted; uncertain writes cannot produce
+a verified-recovery return. Freshness is checked again after durable I/O.
+
+The new local inspection/terminal-review CLI performs no Docker, model or canary
+activity. Only finalized no-dispatch or verified-recovery states can release the
+barrier after literal operator approval and a version check. Unknown effects,
+interrupted verification and mitigation remain blocked for independent
+reconciliation. JSON receipts do not recreate grants or owner secrets.
+
+Real subprocess-exit tests and mocked runtime controls cover this new boundary.
+They are not new physical trials; the earlier payment result applies only to
+its frozen pre-journal revision. This is an M5 foundation supporting M4 safety,
+not completed workflow persistence, automatic replay or exactly-once execution.
+[Journal policy and commands](OPERATION_JOURNAL.md) specify the limitations.
+Final verification: **1,816 tests passed**, three opt-in live checks skipped;
+83 new journal/adapter controls, with 242 focused checks passing. Changed-file
+F-lint, whitespace and 206 local documentation links also passed. No new model,
+Docker fault, application transaction or repair was run for this increment.
+
+### November 1: Passive Interrupted-Attempt Review
+
+The controlled v2 path now saves the original scope/instance/evidence basis and
+reserves request-container identity before creation. A separate operator command
+can inspect an interrupted attempt twice against retained component/checkout
+evidence, current owned runtime instances, collector status, graph and catalog.
+It makes no model request, transaction, health-probe container or repair.
+
+A passing preview keeps the deployment barrier. Explicit current-state closure
+runs a new assessment under the writer lock; only a fresh pass can release that
+barrier. Original operation and cleanup uncertainty remain unchanged, and the old
+incident/trigger cannot replay. Missing/unknown evidence, instance drift, a present
+request sandbox, old v1 provenance or temporary containment remain blocked.
+The 120-second journal-age guard is not a healthy soak or protection against a
+late external effect. This is not recovery verification or automatic resumption.
+
+The increment adds **69 offline controls**, including two real process-exit tests
+with temporary journals and synthetic observations. No new physical/model trial
+was run; the earlier payment trial predates this source. Workflow checkpoints,
+guarded resume, actual orphan cleanup, broader M4 acceptance and main promotion
+remain open. [Reconciliation policy and commands](OPERATION_RECONCILIATION.md)
+specify the exact evidence thresholds and local trust boundary.
+
+Final regression: **1,885 passed**, three opt-in live checks skipped. A separate
+read-only baseline inspection found all 12 owned containers running, all 12 graph
+statuses fresh/healthy, a valid catalog and a sensing-ready observe-only collector.
+Retained component windows were fresh, but the current checkout window contained
+no observations. These reads do not establish reconciliation or recovery
+acceptance; a missing workflow witness must keep review inconclusive.
+
+### November 1: Diagnostic Workflow Checkpoints
+
+The active shadow LangGraph now has opt-in native synchronous SQLite checkpoints,
+with admission before graph execution, a writer lock and bounded data-only
+serialization. Each completed node retains context, decisions, session history
+and checkpointed usage/budget receipts. The read-only restart inspector loads no
+provider, Docker, Neo4j or repair workflow. Saved candidates are historical; it
+cannot restore a grant, allowance or automatic continuation.
+
+The same trigger cannot rerun in that store after interruption, completion or
+identity changes. Interrupted usage is explicitly incomplete. A checkpoint
+refusal stops later epochs in the controller. The replanning CLI also now returns
+failure and stops when an epoch is rejected, rather than reporting success.
+Development setup and CI install the tested optional saver; no existing LangGraph
+package was upgraded. Fifty-four new offline controls include two actual process exits
+against synthetic evidence, not physical recovery trials. No new model call,
+Docker access, transaction, fault or repair ran. [Checkpoint policy and commands](WORKFLOW_CHECKPOINTS.md)
+describe the exact scope. Guarded continuation, cross-process budgets, operation
+linkage, orphan cleanup, integration and physical acceptance remain open M5 work.
+
+Final offline regression: **1,939 tests passed**, three opt-in live checks skipped.
+Whole-tree F-lint, Bash syntax, dependency consistency and 223 local documentation
+links pass. A private fixed-policy CLI walkthrough retained two synthetic epochs
+and refused an intentional duplicate with no extra decisions. These are persistence
+software controls, not new real-model diagnosis or physical recovery results.
+
+### November 1: Explicit Diagnostic Continuation
+
+A separate operator-only path can now reconstruct a new diagnostic epoch from
+completed native checkpoints plus an immutable controller receipt. It preserves
+spent counters, charges downtime, withdraws old candidates and commits a one-child
+claim before entering the new graph. Source/profile drift, changed evidence IDs,
+unknown usage, exhausted allowances and missing provenance cannot continue.
+
+The same existing operation journal must match its saved identity and have no
+open deployment barrier or operation history for the incident/original trigger.
+Its writer lock covers the diagnostic epoch. Old grants, offers and repair
+workflows are not reconstructed. There is no automatic worker/API integration.
+Model transfer still needs new explicit approval; the CLI uses only a fixed policy.
+
+Fifty-eight new offline controls include actual SQLite commit/acknowledgement-loss
+boundaries, two real process exits with synthetic decisions and a separate-process
+continuation with preserved counts. They are not live model or physical recovery
+results. No new Groq, Docker, checkout, fault or repair ran. [Policy and commands](DIAGNOSTIC_CONTINUATION.md)
+describe the limited acceptance; unknown calls/effects, mutation-workflow recovery,
+orphan cleanup, integration and live acceptance remain open M5 work.
+
+Final regression: **1,997 passed**, three opt-in live checks skipped. Whole-tree
+F-lint, whitespace and local documentation validation pass. A retained private
+offline walkthrough used separate start/continue processes: spent reads/decisions
+carried from 2 to 4, payment expired, and newer synthetic evidence supported a
+checkout proposal. An intentional duplicate was refused without a new decision.
+No physical recovery or model-benefit result follows from those software controls.
+
+### November 1: Explicit Interrupted Request Cleanup
+
+An operator-only command now admits one cleanup of an exact v2 journal-reserved
+request sandbox. It commits review before Docker inspection and immutable-ID
+removal admission before mutation. The adapter checks image/name/nonce/role,
+managed/scoped-instance exclusions, isolation, mounts and resource limits. It
+never searches/prunes containers, executes a procedure or changes a managed service.
+
+Removal acknowledgement requires a fresh absence observation of both ID and
+reserved name. A crash, timeout, name conflict or uncertain write cannot silently
+repeat cleanup. The original effect/cleanup history and deployment barrier remain.
+Generic terminal acknowledgement cannot bypass a new independent health review;
+waiting without fresh component/checkout witnesses cannot close that review.
+
+Offline checks cover actual process exits, temporary SQLite acknowledgement-loss
+boundaries and mocked-runtime cleanup followed by retained-evidence reconciliation.
+No new Groq, Docker operation, checkout, fault or live removal ran. This is an M5
+safety increment, not physical cleanup/recovery acceptance. [Cleanup policy and
+commands](REQUEST_SANDBOX_CLEANUP.md) describe the one-shot and trusted-host limits.
+Mutation-workflow recovery, unknown-call accounting, integration and fresh physical
+acceptance remain open. Main and automatic delivery remain unchanged.
+
+Final regression: **2,087 passed**, three opt-in live checks skipped; 90 added
+offline controls and the 159-test cleanup/reconciliation group pass. Whole-tree
+F-lint, dependency consistency, whitespace and 241 documentation links pass.
+Final review exposed a slow owner-close response-expiry bug; its regression first
+failed, then passed after the freshness check moved past journal closure.
+These are software checks, not new physical trials or model accuracy results.
+
+### December 11: Durable Model-Call Accounting
+
+The checkpointed diagnostic model path commits a local call admission before
+invoking the driver and validates and commits reported usage before the graph
+uses the response. The [read-only ledger](WORKFLOW_CHECKPOINTS.md#provider-call-ledger)
+shows known usage separately from unresolved admissions and checkpointed token
+counts. Unknown usage stays unknown, not zero. Commit uncertainty stops the run;
+neither a durable admission nor a usage receipt makes an interrupted call resumable.
+
+Offline controls exercise actual process exits and SQLite commit failures before
+and after both call writes. Tests use a synthetic model driver, not Groq. No live
+service, runtime setting, fault or repair changed. M5 remains open for integration
+and current-source live acceptance; this is not a new accuracy or recovery result.
+
+Final regression: **2,109 passed**, three opt-in live checks skipped, with 22
+new offline controls. Whole-tree F-lint, dependency consistency, whitespace and
+245 documentation links passed. The earlier physical trial is unchanged.
+
+### December 11: Controlled Workflow Integration
+
+The [operator handoff](CONTROLLED_WORKFLOW.md) now connects a completed parent
+diagnosis to a fresh child epoch, one graph-approved operation on the exact
+named target and an independently approved recovery window. The operation journal
+records the parent/child linkage and retains the deployment barrier. No saved
+grant is reactivated, and an uncertain effect or failed checkout cannot retry.
+
+Final regression: **2,123 passed**, three opt-in live checks skipped. Fourteen
+new controls include an integrated mock-runtime recovery, the model accounting
+path with a synthetic driver, and real subprocess exits during effect and
+verification. The local Docker daemon was unreachable; no current-source live
+fault, inference or recovery was run. M5 remains open and `main` is unchanged.
+
+### December 11: Physical Payment Handoff
+
+One subsequently approved live trial **passed on `265b86f`**. Both independently
+observed private checkouts failed during the owned payment network partition.
+The fixed diagnostic policy localized payment in a completed parent process;
+a separate process then continued from that history and a fresh failed checkout.
+The current child supported the same target. It issued one explicitly approved
+`Payment_Restart_SOP`, with sandbox cleanup and journal linkage confirmed.
+
+Four post-operation checkout confirmations passed around a **120.9-second**
+sampled component window. The first payment readiness sample was degraded and
+is retained. The verifier took **143.8 seconds**, not an MTTR measurement.
+The guardian confirmed that the same owned endpoint was present without having
+to reconnect it. All 12 services were healthy in fresh graph data and a separate
+post-trial checkout passed. No automatic report or new readiness-probe orphan
+was observed. The trial's journal retained its barrier. See the
+[sanitized record](../eval/results/verified/20261211/controlled_workflow_payment.json).
+
+This clears the narrow fixed-policy, operator-controlled payment handoff gate.
+It is not a new Groq result, broad M5 sign-off, or authorization for automatic
+delivery. Multi-case acceptance, worker/dashboard integration and the full
+branch review remain open. `main` was not merged.
+
+### December 11: Live Groq Recheck Attempt
+
+The initial [live Groq handoff](../eval/results/verified/20261211/controlled_workflow_groq_001.json)
+on `4d87fca` failed before repair. Two Groq calls returned 9,018 reported tokens,
+and a later failed checkout and component measurements supplied a fresh
+capture. The recheck compared the capture cutoff with a clock sampled after
+serialization and rejected it as `recheck_cutoff_behind_clock`. No SOP or
+recovery verification ran. The guardian reconnected payment; all 12 services
+returned to healthy and a post-trial checkout passed. This is guardian
+restoration, not an agent recovery.
+
+The correction charges capture age against the current evidence lifetime and
+does not extend the 30-second limit. Offline controls cover a delayed capture
+that remains current and rejection when that delay consumes the remaining
+freshness. Live acceptance requires a separate trial of the corrected code.
+
+### December 11: Corrected Live Groq Recheck
+
+The [one bounded retest](../eval/results/verified/20261211/controlled_workflow_groq_002.json)
+on `087e199` passed the fresh-evidence gate, but **did not verify recovery**.
+The model used two calls (9,043 reported tokens); its terminal reply followed
+the child capture cutoff by 63.2 seconds. The new evidence agreed with the
+diagnosis and the oldest scoped sample was 7.7 seconds old at dispatch. The
+journal linked that recheck and recorded one confirmed `Payment_Restart_SOP`.
+
+The first verification checkout timed out after the components reported
+healthy. The application also timed out during the immediate baseline check
+and a separate delayed mock checkout. The guardian confirmed the owned
+endpoint was present, but Docker assigned a different address. All 12 component
+checks were healthy and the homepage returned HTTP 200; neither result proves
+checkout recovery. The trial journal is `not_recovered` and retains its barrier.
+The reason for the checkout timeout is not established. No new fault or repair
+was attempted in that trial. Corrected offline regression: 2,141 passed, three
+opt-in live checks skipped. Draft PR #10 remains unmerged.
+
+### December 11: Same-Endpoint Retest
+
+After a checkout-only baseline restart, a fresh five-step mock checkout passed
+before the [same-endpoint trial](../eval/results/verified/20261211/controlled_workflow_groq_003.json)
+on `ff52258`. Two real Groq calls used 9,301 reported tokens. The oldest
+refreshed scoped observation was 5.9 seconds old when the controller dispatched
+one `Payment_Restart_SOP`, within the unchanged 30-second limit. Payment
+reattached at the original address without guardian intervention.
+
+**Recovery did not pass.** The first verification checkout returned HTTP 500
+6.9 seconds after the operation ended, despite healthy component probes. The
+immediate post-trial checkout also failed. Both errors were traced locally to
+checkout's payment gRPC call, whose resolver reported no addresses. A separate
+delayed checkout passed all five steps without another restart. This
+distinguishes payment readiness from checkout client recovery and rules out
+address reassignment as a necessary cause of the reproduced failure. It does
+not retroactively determine the precise cause of every earlier timeout.
+
+The independent guardian confirmed the restored endpoint. All 12 observed
+components were healthy, but the acceptance journal remains `not_recovered`
+with its barrier intact. Offline regression: 2,151 passed, three opt-in live
+checks skipped. No other fault, fallback or automatic delivery ran.
+
+### December 11: Checkout Reconnect Follow-Up
+
+An opt-in simulator image resolves the payment name on transport dial rather
+than relying on the stock channel's DNS resolver state. The
+[redial-only rehearsal](../eval/results/verified/20261211/checkout_reconnect_fixed_001.json)
+still failed its first verification checkout with a payment connection reset.
+The next image also checks payment health through checkout's existing client,
+with a six-second bound before a charge is submitted and no charge replay.
+
+One [fixed-policy physical trial](../eval/results/verified/20261211/checkout_reconnect_fixed_002.json)
+on `0220e61` passed: healthy baseline, three failed post-fault checkouts,
+fresh recheck (oldest scope sample **8.5 seconds** at dispatch), one payment
+restart, four healthy verification checkouts, **125.6 seconds** of sampled
+stability and 12 fresh healthy Neo4j statuses. Checkout did not restart during
+the trial. No Groq call or automatic delivery ran. This closes the narrow
+provider-free checkout regression on the opt-in image, not the current-image
+live model gate or the broader M5 acceptance.
+
+### December 11: Groq Handoff on the Verified Checkout Image
+
+The [same-image trial](../eval/results/verified/20261211/controlled_workflow_groq_004.json)
+on `9a50fe8` confirmed a healthy five-step checkout and two healthy component
+rounds before temporarily disconnecting payment. Checkout returned HTTP 500
+twice during the fault. One Groq call returned a read decision and reported
+2,861 tokens. The next decision stopped in local admission. Offline replay
+reconstructed 7,284 estimated input tokens and a 768-token output reservation:
+8,052 against the local 8,000-token cap, too large even in an empty rate window.
+
+No supported child proposal reached handoff. The recheck, approved SOP and
+recovery window did not run. The guardian restored payment's original endpoint;
+the post-trial checkout passed and all 12 fresh graph statuses were healthy.
+This is cleanup, not agent recovery. The trial remains failed. No retry or
+limit change ran, and draft PR #10 remains unmerged.
+
+### December 11: Compact Prompt and Live Groq Recovery
+
+Shorter current-evidence instructions reduced the refused request's offline
+reservation from 8,052 to 7,902 tokens. The evidence message and native schema
+were byte-for-byte unchanged in replay; the 8,000-token admission ceiling,
+768-token output cap and 30-second evidence limit stayed in place. Offline
+regression: 2,154 passed, three opt-in checks skipped.
+
+One [bounded live trial](../eval/results/verified/20261211/controlled_workflow_groq_005.json)
+on `2366291` passed on the same opt-in checkout image. Two uncached Groq calls
+reported 9,025 total tokens; the second reserved 7,829. After the model's
+supported payment proposal, the oldest refreshed scoped reading was 6.5 seconds
+old at dispatch. The controller ran one approved `Payment_Restart_SOP`.
+All four verifier checkouts returned HTTP 200 around a 121.8-second sampled
+window. The final checkout passed and Neo4j showed 12 fresh healthy services.
+No checkout restart, guardian reconnect, fallback or automatic delivery ran.
+This is one live Groq handoff pass for the local payment scenario, not broad M5
+acceptance or a repeat-run rate. Draft PR #10 remains unmerged.
+
+### December 12: Two-Case Live M5 Validation
+
+The [two-case validation](../eval/results/verified/20261212/m5_payment_repeat_redis.json)
+used the same opt-in checkout image, the 30-second evidence limit and one
+allowed effect per case. Offline: 2,156 tests passed, three opt-in checks
+skipped, plus seven private guardian controls. Both live cases started with
+healthy mock checkouts and used two fresh Groq calls each.
+
+- **Payment repeat did not pass.** A screened payment proposal and fresh
+  recheck succeeded, but endpoint preflight refused the effect. The request
+  sandbox was removed, no restart ran, and the exact failed subcheck was not
+  retained. The guardian restored the original endpoint and checkout passed
+  afterward. This repeats the diagnosis, not the December 11 recovery pass.
+- **Redis passed.** A temporary non-evicting memory cap caused three HTTP 500
+  cart writes. Groq proposed Redis resource pressure. The oldest scoped
+  observation was 5.8 seconds old at dispatch. One approved Redis restart
+  cleared the cap, all four verification checkouts returned HTTP 200, and
+  24 healthy component rounds included 125.4 seconds of sampled stability.
+  The guardian did not need to reset the config.
+
+Both cases ended with 12 fresh healthy Neo4j statuses and an independent
+successful checkout. The Redis telemetry label `OOM_KILLED` represents a
+measured cap, not a kernel kill. The two-case gate did not pass; do not report
+payment recovery as repeatable or merge draft PR #10 on this evidence.
+
+### December 12: Payment Diagnostic Repeat and Operator View
+
+The [diagnostic repeat](../eval/results/verified/20261212/m5_payment_diagnostic_repeat.json)
+on `14f9537` passed on the same checkout image. Two uncached Groq calls
+reported 8,602 tokens. The workflow rejected an unsupported initial
+abstention, collected the declared scope and screened the subsequent payment
+proposal. The fresh recheck supplied 13.4-second-old evidence at the oldest
+scoped observation. One approved restart preserved the original address, all
+four verification checkouts passed, and sampled stability lasted 125.3 seconds.
+The guardian did not reconnect payment. Final checkout and all 12 graph
+statuses were healthy. The previous failed repeat remains failed, and its
+endpoint refusal was not reproduced or explained.
+
+The dashboard now provides a read-only Controlled operations view on the
+default journal. It separates uncertain effects, confirmed operations and
+verified recovery, labels retained barriers, and shows allowlisted payment
+preflight reasons without exposing raw receipts. No dispatch, acknowledgement
+or retry control is available. Offline: 2,171 tests passed, three opt-in checks
+skipped; Streamlit inspection also rendered a temporary copy of the actual
+trial journal without mutation. Worker integration and broader repeatability
+remain open at that revision; no merge to `main`.
+
+### December 12: Alert Worker Restart Guard
+
+The legacy alert API and controlled executor now share the same local
+deployment guard. The alert worker retains a hold before entering LangGraph;
+an interrupted or uncertain run blocks both paths until explicit review.
+Duplicate alerts return retained results or a conflict, never another repair.
+The collector marks held responses for attention, and the dashboard shows a
+read-only warning. Worker review cannot replay the old incident and does not
+turn on adaptive or automatic delivery.
+
+Offline checks exercise collector-to-API delivery, real LangGraph routing with
+simulated inputs and effects, and subprocess exits before a simulated effect,
+after the effect, and after writing the report. These are software controls,
+not new physical trials or evidence of exactly-once execution. The previous
+live Groq results remain evidence only for their recorded revisions. Physical
+acceptance of the new worker and broader repeatability remain open.
+
+The follow-up readiness check exposes a read-only worker admission state on
+the local API, separate from liveness and collector delivery. The dashboard
+and preflight refuse to start a new demo when a recorded hold, journal capacity
+limit, or unknown admission state is present. A remaining lock file prevents
+silent recreation of a lost journal. These checks do not reserve a slot or
+change any live operating state.
+
+The subsequent isolated restart rehearsal passed all five crash boundaries on
+the `9245ca7` application source. Real loopback HTTP and OS process termination
+exercised the retained hold, duplicate and competing admission denials, explicit
+review and recovery of admission for a new ID only. LangGraph ran with mocked
+infrastructure/model inputs and a durable file marker in place of a repair.
+The same rehearsal is a dedicated CI step. It adds process-level M5 evidence
+without a new Groq call, Docker fault or physical recovery result. The live
+interrupted-effect acceptance gate remains open.
+
+The live console now distinguishes a matched incident under review from an
+active worker or an ordinary terminal report. A worker interruption can be
+surfaced even without a report, and a retained `RESOLVED` report does not
+override the matching hold. A stale report or another incident's delivery
+state does not decide the current scenario. The interface changes no review
+state and does not retry a repair.
+
+### December 12: Physical Redis Worker Interruption
+
+The main local agent and collector were brought to the current revision with
+delivery disabled. The observe-only baseline had 12 fresh healthy graph
+observations, clear admission and a passing mock checkout. The
+[two retained Redis trials](../eval/results/verified/20261212/m5_redis_worker_interruption.json)
+used the same application revision, with a private harness and no Groq calls.
+
+- The first detected the measured memory cap but dispatched nothing: its
+  harness checked the wrong heartbeat directory. The guardian restored Redis.
+- The corrected run detected the cap in 10.96 seconds. Neo4j returned exactly
+  one approved Redis restart; its sandbox returned successfully in 2.317
+  seconds. The isolated worker was interrupted at verification entry. Once
+  relaunched, the API retained review and returned 409 for both duplicate and
+  distinct alerts. Docker recorded one restart, and checkout passed without a
+  guardian config reset. All 12 graph observations were healthy afterward.
+
+This passes the physical verification-entry interruption check for one Redis
+case. It does not complete physical checks at every crash boundary or show
+automatic delivery, model selection, exactly-once execution, or a new MTTR.
+
+### December 12: Roadmap Audit and Study Instrumentation
+
+The local observe-only baseline passed with all 12 services healthy and
+admission clear. M5 safety and operator review are implemented, with five
+simulated process interruption points and one passed physical boundary.
+Other physical boundaries and broader adaptive acceptance remain open.
+
+The offline [December evidence ledger](M5_DEVELOPMENT_EVIDENCE.md) preserves
+14 records across 11 exports, including the stopped preflight, failed
+recoveries and both Redis interruption attempts. The reproducible figure
+separates sampled recovery from the no-replay endpoint and links every
+point to a source record. CI checks the ledger; this increment did not start
+the main study or make model requests.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
 Later Groq inference and bounded live rehearsals are recorded separately below.
 
+## Blocking Acceptance Check: October 25
+
+**Feature advancement and adaptive-repair promotion are on hold at M2/M3.**
+An isolated diagnosis-contract experiment made eight approved real Groq calls
+across payment-to-checkout continuation, unknown telemetry and independent
+failures. The model ended the positive investigations early; the unknown case
+also abstained without observing its unknown sample. Only the independent-fault
+abstention was supported. The complete batch failed. Prompt/schema clarification
+is not a verified fix, and this development branch has not been merged to `main`.
+These reused synthetic development controls are not held-out accuracy results.
+
+After Docker was resumed, all 12 containers passed independent health probes,
+the 15-skill/19-binding catalog audit passed, and API, dashboard and storefront
+returned HTTP 200. The collector resumed sensing and graph synchronization in
+observe-only mode; automatic incident delivery remains disabled. No fault or
+repair was run, so this verifies a healthy baseline, not current end-to-end recovery.
+
+Post-run scoring now checks the evidence for a screened abstention, not just a
+matching reason and one clue. Independent failures need observed independent
+branches; unread services are not evidence of unknown telemetry. New source
+manifests include the scoring implementation. Original batch results remain
+unchanged. Repeated diagnosis controls and a separately authorized physical
+recovery rehearsal must pass before milestone acceptance or adaptive deployment.
+
+Later October 25 diagnosis work added opt-in `bounded-coverage-v1`, which charges
+trusted mandatory reads without choosing the target. In one approved 11-request
+batch, actual model decisions correctly selected payment, then checkout after
+payment recovery, and Redis; an independent-fault proposal was blocked and the
+model then correctly abstained. Unknown telemetry still failed because the native
+schema advertised a three-read batch with only two reads remaining. That complete
+batch remains failed. After fixing the native bound, one separately approved
+three-request unknown regression explicitly abstained from observed unknown data.
+These are separate development revisions, not a pooled accuracy result or a
+passed held-out study. [Detailed results](SHADOW_REPLANNING.md#bounded-coverage-development-results)
+retain every outcome. Both approvals are closed, with no hidden retries.
+
+The final local suite passes 1,200 tests with three opt-in live checks skipped.
+A separate zero-call replay preserves all recorded decisions and outcomes under
+the tightened abstention checks and legacy-view compatibility fix. Positive
+candidates still expired during provider waits; no currently actionable diagnosis
+or live recovery was established. The branch remains unmerged and incident
+delivery remains disabled. M2/M3 and the no-advancement gate stay open.
+
+Subsequent offline work adds an explicit, read-only candidate consistency recheck.
+It checks the existing target against new full-scope observations and a new failed
+transaction, using a disclosed eight-read/ten-second verification allowance. It
+does not renew the expired proposal, choose another target or authorize execution.
+Changed state requires new reasoning, and the same recheck evidence may be used
+for that reasoning without relaxing immutable evidence identities. Receipts
+expire, fail closed on uncertain or changed evidence, and retain interrupted read
+accounting. [Recheck boundaries](SHADOW_REPLANNING.md#explicit-candidate-consistency-recheck)
+are distinct from model accuracy or live recovery. Docker reported manually
+paused on this follow-up, so no fresh physical verification was available.
+There has been no further provider dispatch or main-branch promotion in this
+increment. A newly frozen bounded model batch requires separate approval.
+The follow-up suite passes **1,244 offline tests**, with three opt-in live checks
+skipped. A seven-case walkthrough replays previously recorded decisions and
+checks new synthetic evidence; it makes zero provider calls and is not new model
+acceptance. No paper result or live recovery metric was changed.
+
+The next approved frozen Groq batch made 12 requests and retained all five epoch
+results: payment, payment-to-checkout switching, Redis and unknown telemetry
+passed their controls; independent faults exhausted the decision allowance after
+three blocked proposals. **The full batch failed**, with 53,939 reported tokens.
+The compact prompt confused a proposal's alternatives list with an abstain action.
+After an explicit v3 contract/feedback clarification, one separately approved
+independent-fault regression passed using two fresh calls and 8,762 tokens.
+Both allowances are closed. [Revalidation details](SHADOW_REPLANNING.md#reliability-gate-revalidation)
+separate the failed complete batch from the later targeted pass.
+
+The final clarification has 1,249 passing offline tests and three opt-in live
+skips. Neither run executes a repair or tests the current-evidence recheck, and
+there is no complete fresh v3 model acceptance. Old failed responses still fail
+when replayed; no replacement result or pooled accuracy is claimed. M2/M3 and
+main promotion remain open. The paper and live delivery configuration are unchanged.
+
+A separately approved complete v3 attempt at `ae8ba54` was provider-blocked:
+one valid read response, then HTTP 429 on request two, with no terminal diagnosis.
+The incident's unknown-usage guard rejected continuation. The run was interrupted
+before the next case's SDK call; the remaining cases are not-run, not model
+misdiagnoses. Only 2,802 tokens from the successful response are known. The unused
+18-request allowance is closed. Source/receipt hashes and the interrupted records
+are preserved. [Provider-blocked attempt](SHADOW_REPLANNING.md#complete-v3-attempt-provider-blocked)
+does not qualify a complete profile or permit main promotion.
+
+Offline hardening now stops a reused shadow driver after HTTP 429, blocking later
+SDK dispatch without retries and retaining only safe rate-header metadata. The
+suite passes 1,281 tests with three opt-in live skips. No new model trial qualified
+that hardening. CI passed for `ae8ba54` before this later source change.
+
+Docker was running during the follow-up: 12 independent component probes passed;
+Neo4j and three HTTP surfaces were available. A 30-second evidence readthrough
+confirmed advancing fresh identified component samples in observe-only mode.
+One isolated mock checkout passed all five steps and was retained by the existing
+shadow monitor, which then stopped normally after `--once`. No ongoing transaction
+monitor, failing business symptom, adaptive repair or recovery was verified.
+Automatic delivery remains disabled; M1/M2/M3 and main promotion stay open.
+
+### October 26 Reliability Follow-Up
+
+Offline regression checks reproduced two further defects: provisional candidates
+could outlive required healthy controls or their failed transaction, and malformed
+provider error fields could break HTTP 429 classification before its shared-driver
+stop was latched. Candidates now expire at the earliest required evidence deadline;
+the provider parser accepts only typed allowlisted error fields. No retry, budget
+increase, target substitution or execution permission was added.
+
+Verification: **1,316 offline tests passed**, with three opt-in live checks
+skipped. This includes 35 new freshness and malformed-provider controls. The
+six compact screened fixed-policy controls also passed with zero model calls.
+
+This follow-up makes no real model request, live probe, transaction, fault or
+repair. The complete-profile model gate and live acceptance remain open. The
+portability direction remains a planned M7/M8 extension, not current support for
+arbitrary applications. Main promotion stays blocked.
+
+A later approved final-source batch at `c1db152` completed all five epoch controls
+with **13 real Groq calls and 60,973 reported tokens**. Payment, Redis, observed
+unknown telemetry and independent-fault abstention passed. Checkout relocalization
+failed after three blocked proposals citing the earlier, now-superseded payment
+failure. All usage/source/dispatch records reconciled; unused capacity is closed.
+The full batch remains failed. [Results and limits](SHADOW_REPLANNING.md#final-source-development-batch)
+are separate from earlier revisions and from live recovery.
+
+The follow-up native schema now permits only latest scoped component citations
+for screened proposals, without selecting a target or changing the evidence
+screen. Retained-response regression rejects all three superseded citations.
+The initial hardening verification was offline only; no repair or main promotion
+occurred.
+Verification after hardening: **1,331 offline tests passed**, with three opt-in
+live checks skipped, including 15 new citation/schema controls and a mocked SDK
+wire check. The real 13-call batch remains failed.
+
+A separately approved targeted regression at `b182930` then passed using **four
+fresh Groq calls and 17,218 reported tokens**. The model selected payment first,
+then checkout after payment's latest observation became healthy. Both proposals
+passed the unchanged evidence screen; each epoch charged eight component reads.
+All source, prompt, receipt, scoring and usage records reconciled. The unused four
+calls are closed. [Targeted result](SHADOW_REPLANNING.md#targeted-current-citation-regression)
+does not replace the failed full batch or qualify the complete current profile.
+Positive candidates expired; no consistency receipt, repair or live recovery was
+verified. No application code changed for this trial, and main remains unmerged.
+
+A separate complete same-source batch at documentation revision `3567049`
+(application manifest unchanged from `b182930`) then passed **all four cases and
+five epoch controls**, using **11 fresh Groq calls and 46,951 reported tokens**.
+Payment, checkout relocalization and Redis produced screened proposals; unknown
+telemetry and independent faults produced explicit supported abstentions. All
+40 component reads were charged, including 23 mandatory controller reads. The
+source/input/prompt/receipt/scoring/usage audit passed before documentation edits;
+there were no provider errors, retries or source changes in flight. The separate
+20-call approval is closed, including its unused nine calls.
+[Complete development result](SHADOW_REPLANNING.md#complete-same-source-citation-validation)
+does not rewrite the earlier failure or establish held-out accuracy. Positive
+candidates expired, and no current consistency check, repair or live recovery was
+tested. Repeated/held-out checks and live acceptance remain open; main stays
+unmerged. The unchanged public suite was rerun: **1,331 passed**, three opt-in
+live checks skipped. Eight additional private mock runner controls passed.
+
 ## Current Milestone
+
+### October 30 Live Shadow Pilot: Accepted Narrow Scope
+
+A separately approved single payment-partition pilot on `3e72919` completed
+real checkout-failure observation, retained-evidence capture, fresh Groq
+diagnosis and a newer-evidence consistency check. The model selected
+`paymentservice` / `readiness_failure` in two calls, using **8,953 reported
+tokens** with complete usage. Eight diagnostic reads were charged: three
+model-requested and five controller coverage reads. The later consistency
+stage charged a separate eight reads against newly collected observations and
+a transaction measured after the model returned. Source, prompt, receipt,
+usage, target-support and endpoint-restoration reconciliation passed before
+documentation edits. The grant and unused two calls are closed.
+
+The observer received no injected-root label. The original owned payment
+endpoint was manually reconnected with the same IP and aliases; two healthy
+collector rounds, a new successful checkout and all twelve fresh graph statuses
+verified restoration. No automatic incident delivery, model-triggered repair,
+SOP execution or new agent report occurred. The expired proposal was not
+revived; the short-lived consistency receipt conferred no execution authority.
+
+The earlier approved attempt failed in a private SDK wrapper before mutation
+or model access and remains a separate failed record with zero calls/faults.
+This completed pilot is **not** held-out accuracy, repeated live reliability,
+causal proof, MTTR or autonomous recovery. The new diagnosis is still an opt-in
+shadow path, not integrated into dashboard-driven adaptive execution.
+[Pilot method and limits](SHADOW_REPLANNING.md#live-payment-shadow-pilot)
+retain that distinction. M1-M3 broader acceptance, M4 action binding and main
+promotion remain open; the unchanged application suite has 1,509 passing tests
+and successful hosted CI.
+
+### October 30 Live Handoff Foundation
+
+An opt-in [live handoff](SHADOW_CAPTURE.md#opt-in-live-handoff) now joins retained
+failure capture, one bounded Groq diagnosis and a newer-evidence consistency
+check on the same investigation. It has no probes, injector, executor or
+automatic-delivery switch. Actual observation transfer needs explicit operator
+approval; old synthetic allowances cannot be reused. A fresh transaction must
+be measured after the model returns before a single local recheck can proceed.
+Every dispatch is recorded, with a four-call maximum and fail-closed source,
+collector, usage and provider guards. Output paths are private and exclusive.
+
+Verification: **1,509 offline tests passed**, with three opt-in live checks
+skipped. Nineteen new handoff tests cover successful synthetic integration,
+changed/recovered/replaced state, absent observers, interrupted dispatch, unknown
+usage and safeguard changes during rate waits. Twelve separate private cleanup
+controls passed without Docker or model access. These are software controls,
+not a live failed-incident or recovery result. M1-M3/live acceptance, guarded
+action binding and main promotion remain open; automatic delivery stays disabled.
+
+### October 29 Dense-History Model Validation
+
+A separately approved frozen batch on `fbe5ea5` passed **all three development
+controls** with the opt-in `current-indexed-v1` view: payment readiness failure,
+explicit insufficient-evidence abstention for unknown telemetry, and explicit
+unresolved-alternatives abstention for independent faults. It used eight fresh
+Groq calls and **33,437 provider-reported tokens**, with complete usage and no
+provider errors, retries or extra cases. All 24 reads were charged: fourteen
+model-requested and ten controller coverage reads. Source/receipt/usage/score
+reconciliation and a separate terminal-evidence assessment passed before edits.
+The approval and unused four calls are closed.
+
+[Per-case results and limits](SHADOW_REPLANNING.md#dense-history-real-model-validation)
+remain separate from the earlier sparse eight-trial campaign. These are reused
+synthetic development inputs, not held-out accuracy or an LLM advantage over the
+fixed policy. Payment's proposal had expired at the final snapshot. No candidate
+recheck, live observation transfer, Docker operation, physical fault, repair or
+recovery ran. This validates the smaller view on this three-case batch; it does
+not complete M1-M3 or authorize automatic repairs/main promotion.
+
+Hosted CI for the frozen application revision passed. The source still has
+1,490 passing offline tests, three opt-in live checks skipped; this increment
+adds eight private mocked dispatch guards and changes only public result
+documentation. The next acceptance gate is a separately scoped live failed
+symptom, model investigation and newer-evidence recheck, followed by guarded
+action integration.
+
+### October 29 Dense-Window Budget Gate
+
+After capture-bridge CI passed at `c42e51b`, a zero-call preflight tested denser
+synthetic windows with eight component samples per service. All three fixed
+policy paths completed, but local request reservations exceeded the 8,000-unit
+allowance. No fault or provider request ran in that state.
+
+The new opt-in [current-evidence view](SHADOW_REPLANNING.md#dense-histories-and-the-current-evidence-view)
+retains latest-time peers, summaries and uncertainty flags in the prompt, with
+explicit omitted-history counts; full history stays in the frozen bundle.
+It is not lossless and can omit trend detail. The raw read budgets, screens,
+schema and execution permissions are unchanged. Defaults remain unchanged.
+Matched frozen-input fixed-policy preflights now fit locally: payment 11,804 to
+7,222 units; unknown telemetry 11,123 to 6,540; competing faults 11,787 to 7,192.
+These are estimated reservations, not measured provider cost or model accuracy.
+
+Twenty-two new software controls passed, including latest-time peers, unknown
+history, hidden-ID rejection, native citation enums, equal charged reads,
+two-epoch relocalization and layout-bound scoring. The focused suite passed 128
+tests; the full cold-cache suite passed **1,490 tests**, three opt-in live checks
+skipped. F-rule lint passed. At the close of that preflight increment, the new
+view had no fresh Groq validation. The separately approved result is above;
+the earlier eight-trial pass remains specific to its earlier sparse profile.
+All provider allowances are closed. Live failed-incident/model/recheck and
+adaptive repair acceptance remain open; main and automatic delivery are unchanged.
+
+### October 29 Retained-To-Current Evidence Handoff
+
+The new opt-in [capture command](SHADOW_CAPTURE.md) exports the exact registered
+Neo4j service identities and declared dependencies without status, error, skill
+or root labels. It selects the latest fresh failed transaction itself; a newer
+healthy/unknown transaction or an ambiguous latest time blocks an older failure.
+It freezes sanitized inputs through the existing single-transaction SQLite
+export, with a content-bound topology revision, fresh collector/policy checks
+and private exclusive records. It starts no model, application probe or repair.
+
+Forty-eight new offline controls passed. These include capture-to-diagnosis
+integration with the fixed policy and capture-to-recheck checks: newer same-state
+evidence can issue a separate consistency receipt, while a changed condition,
+instance or reused capture rejects it. The full cold-cache suite passed **1,468
+tests**, with three opt-in live checks skipped. F-rule lint passed.
+
+Two local normal mock checkout observations were followed by real Neo4j capture
+checks. Each exported sixteen declared edges and correctly returned
+`latest_transaction_not_failed`; no failed-incident input bundle was created.
+The first control preceded the final strict collector-status validation, and
+the second checked the completed implementation. No physical fault, new Groq
+call, live failed-incident diagnosis/recheck or repair ran. The prior repeated
+synthetic campaign remains separate. Its published commit `6dd9b21` now has
+successful hosted CI. No new provider allowance is open.
+
+This closes a tooling handoff, not M1-M3 signoff. A local store is not
+authenticated, declared topology is not observed-call discovery, and the capture
+does not grant action authority. Live failed-symptom/model/recheck acceptance,
+trace/topology evidence and guarded execution remain open. Main is unmerged and
+automatic delivery remains disabled.
+
+### October 29 Repeated Diagnosis Controls And Log Collection
+
+The separately approved repeat campaign at `ff92f5d` passed **all eight trials
+and all ten epoch controls**, using 22 real Groq requests and 95,469 reported
+tokens with complete usage. Payment, checkout relocalization, Redis, observed
+unknown telemetry and independent-fault abstention each passed twice. All 80
+reads were charged, including 45 controller coverage reads. Receipt/source/
+scoring/usage reconciliation and the campaign assessor passed before source
+edits; no retries or extra cases ran. The unused eighteen-call allowance is
+closed. [Detailed development results](SHADOW_REPLANNING.md#repeated-contract-validation-accepted-development-controls)
+preserve the earlier failed campaign separately. This qualifies the repeated
+synthetic development check, not held-out accuracy, live freshness or recovery.
+
+Docker, independent probes for all twelve services, a normal mock checkout,
+the catalog audit and the three opt-in Neo4j integration checks passed.
+Storefront, API and dashboard health endpoints returned HTTP 200. The live
+frontend-log adapter observed the reviewed format. One invalid product request
+produced a normalized `catalog_lookup` / `NotFound` signal while the normal
+checkout and twelve fresh component controls remained healthy. No container
+fault or repair was run, and no live log data was sent to Groq.
+
+After the campaign audit, the log collection CLI was changed to supervise its
+SDK reader in a separate process. A five-second timeout and CLI stop reap the
+worker; partial, malformed, oversized or mismatched output cannot be stored as
+a successful scan. The retained-log reader remains read-only. This closes the
+CLI's stalled-stream deadline gap, not all cooperative deadlines in the project.
+The final offline suite passed 1,420 tests, with three opt-in live checks skipped;
+those three Neo4j checks passed separately. Twenty new deadline/worker controls
+include real local process termination and partial-output rejection. The
+integrated CLI also completed a live scan after the patch. F-rule lint,
+whitespace and local documentation checks passed.
+Automatic incident delivery remains disabled. M1-M3 signoff and main promotion
+remain open, with live symptom-originated diagnosis/recheck, trace evidence and
+guarded action integration still required.
+
+### October 28 Campaign And Offline-Test Reliability
+
+The new [offline campaign tool](SHADOW_CAMPAIGNS.md) freezes repeated synthetic
+trial schedules, separates development/prospective cohorts and retains missing
+or failed report slots. It recomputes evidence support and checks source/context,
+attempt/usage accounting, copied transcripts and reported provider-stop breaches.
+It has no model-execution command and cannot authorize a provider or a repair.
+Fifty new mocked campaign controls pass; these are software tests, not model
+accuracy or independent held-out evidence.
+
+A full-suite run also exposed 21 existing schema/provider checks depending on a
+temporary tokenizer cache and attempting a vocabulary download when it vanished.
+Those schema/wire checks now explicitly mock tokenization; production estimation
+is unchanged. A new cold-cache regression guards that boundary. The complete
+suite passes with an empty tokenizer-cache path: **1,382 passed**, three opt-in
+live checks skipped. The tooling/test increment made no LLM inference, live
+probe, fault or repair.
+The prior complete development pass remains separate; the offline tooling did
+not complete a milestone or authorize main promotion.
+
+After a separate eight-call approval, two newly frozen prospective controls at
+`748d5e2` passed with **four real Groq calls and 17,258 reported tokens**. The
+model selected shipping readiness failure and explicitly abstained on independent
+currency/email failures. Both source/receipt audits and the campaign assessor
+passed; unused four calls closed. An unrelated adservice anomaly was present in
+the first bundle but not read/shown, so visible-distractor robustness was not
+tested. [Results and limits](SHADOW_REPLANNING.md#prospective-same-architecture-controls)
+remain separate from the older batches. These same-architecture cases are not an
+independently blinded hold-out or a baseline advantage. The positive candidate
+expired; no recheck, repair or live recovery was run. The separate 40-call repeat
+campaign was not covered by that approval; its subsequent result follows.
+
+The later, separately approved repeat campaign at `cb6d8db` **failed overall**.
+It ran the four original cases twice: seven of eight trials and nine of ten epoch
+controls passed. The final independent-fault trial ended in HTTP 400
+`json_validate_failed`, with extra fields in the abstention branch. It used 21
+fresh requests and 83,415 known reported tokens; the failed request's usage is
+unknown, so that is not a complete cost total. Both receipt reconciliation and
+the separate campaign assessment retained the failure. No retries or extra
+cases ran; dispatch stopped and the unused 19 approved calls are closed.
+[Repeat record](SHADOW_REPLANNING.md#repeated-development-campaign-not-accepted)
+includes the per-epoch results and charged reads.
+
+Only after the audit, prompt instructions were narrowed to the exact closed
+keys of each response shape. The schema and safety checks were not relaxed.
+Eighteen new offline controls pass; the full cold-cache suite now has **1,400
+passing tests**, three opt-in live checks skipped. Fixed-policy prompt preflight
+passes at a largest local estimate of 7,528/8,000 units. This hardening has no
+fresh real-model validation and does not change the failed campaign's status.
+Repeated/live acceptance, M1-M3 completion and main promotion remain open.
 
 | Milestone | Current state | What prevents completion |
 | --- | --- | --- |
 | M0: collector reliability | Core implementation, reconnect checks and healthy soak integrated | Full lifecycle coverage; real engine pause/resume was explicitly skipped |
-| M1: symptom and diagnostic evidence | Registry, transaction episodes, component windows, log pilot and offline trace projection/retention implemented | Live log/trace export, observed-topology checks, alternative-cause and unrelated-anomaly controls |
-| M2: bounded investigation | Tools, opt-in trace context, availability-matched frozen replay, fixed baseline, structured model loop and development acceptances in shadow mode | Repeated final-profile/held-out checks and real-incident acceptance; no active repair integration |
+| M1: symptom and diagnostic evidence | Registry, transaction episodes, component windows, supervised live log pilot and offline trace projection/retention implemented | Broader fault/log coverage, live trace export, observed-topology, alternative-cause and unrelated-anomaly controls |
+| M2: bounded investigation | Tools, trace context, frozen replay, fixed baseline, structured model loop and repeated synthetic development acceptance in shadow mode | Held-out final-profile and real-incident acceptance; no active repair integration |
 | M3: fresh-evidence replanning | Frozen shadow epochs, candidate retirement, shared process-local accounting and explicit two-epoch research caps | Measured full-scope model/policy acceptance, live evidence refresh, preflight/action binding and guarded live acceptance |
-| M4: procedure contracts | Immutable graph/code-bound descriptions, effect permissions, observation-bound intents and read-only live preflight | Connect before-selection/runtime binding and single-use grants to actual execution; prior-attempt fallbacks, constrained environment and durability tests |
-| M5-M8 | Planned | Persistence/reconciliation, final evaluation, transfer and distribution |
+| M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and adaptive alert delivery |
+| M5: workflow persistence | Operation journal, passive review, completed-history continuation, guarded handoff, local worker restart hold and dashboard visibility | Broader physical acceptance, live worker restart coverage and recovery beyond the single-host operator-reviewed model |
+| M6-M8 | Planned | Final matched evaluation, transfer and distribution |
 
 **M1 is not signed off; M2 is being developed in parallel.** Synthetic trace or
 model tests do not substitute for the missing live M1 controls. The original
@@ -57,7 +934,9 @@ The [M3 shadow controller](SHADOW_REPLANNING.md) preserves original incident
 identity while diagnosing fresh failed transactions. It does not inherit prior
 citations or reset budgets. Small-scope controls can change the candidate;
 the full Boutique default profile explicitly stops after its first investigation
-uses the allowance. No M3 physical recovery or real model-led replan is claimed.
+uses the allowance. That initial increment made no real model-led replan or
+physical recovery claim. The later targeted synthetic model pass above does
+not establish general live replanning or complete M3.
 Verification for this increment: 68 new offline controls, 896 total passing tests,
 three opt-in live checks skipped, and three retained synthetic fixed-policy
 walkthrough cases. These counts are not RCA/model accuracy or recovery metrics.

@@ -57,6 +57,7 @@ class AgentState(TypedDict):
     # ── Timing & telemetry ────────────────────────────────────────────────
     t_alert:           float             # time.time() at alert ingestion (for MTTR)
     t_started:         float
+    work_deadline:     float             # cooperative deadline for the guarded alert worker
     tokens_used:       int               # total LLM tokens consumed this incident
     token_usage_complete: bool
 

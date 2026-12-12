@@ -28,12 +28,22 @@ MAX_ROWS = 4096
 MAX_BYTES = 8 * 1024 * 1024
 MEASUREMENTS = frozenset({"maxmemory", "clients", "expires", "bytes", "cpu_percent", "seconds"})
 SOURCE_FILES = ("agent/investigation.py", "agent/shadow.py", "agent/shadow_provider.py", "agent/evidence_policy.py",
+                "agent/diagnostic_continuation.py", "simulation/diagnostic_continuation.py", "agent/controlled_workflow.py",
+                "simulation/controlled_workflow.py", "core/payment_endpoint.py", "agent/tools/control_gateway.py",
+                "agent/candidate_recheck.py", "agent/procedure_binding.py", "core/procedure_contracts.py",
+                "graph/procedure_catalog.py", "agent/procedure_execution.py", "agent/tools/bound_executor.py",
+                "agent/tools/recovery_verifier.py", "agent/tools/operation_reconciliation.py", "agent/tools/sandbox_cleanup.py",
+                "simulation/operation_review.py",
+                "core/operation_journal.py", "core/workflow_checkpoints.py", "core/diagnostic_call_ledger.py",
+                "core/llm_usage.py", "simulation/workflow_review.py", "core/health.py",
+                "simulation/application_canary.py", "simulation/symptom_monitor.py",
                 "agent/shadow_context.py", "agent/shadow_protocol.py", "agent/shadow_rate.py",
                 "agent/shadow_budget.py", "eval/shadow_replan.py", "eval/shadow_replan_assess.py", "eval/shadow_replan_preflight.py",
                 "core/diagnostics.py", "core/log_signals.py", "core/trace_evidence.py", "core/trace_store.py",
                 "core/registry.py", "core/schemas.py",
                 "core/timestamps.py", "core/deployments/online_boutique.json",
-                "eval/baselines/investigation.py", "eval/shadow_replay.py", "eval/shadow_preflight.py", "eval/shadow_diagnose.py")
+                "eval/baselines/investigation.py", "eval/shadow_controls.py", "eval/shadow_replay.py",
+                "eval/shadow_preflight.py", "eval/shadow_diagnose.py")
 
 
 def _encoded(value):
@@ -290,7 +300,8 @@ def implementation_manifest():
     """Local source/dependency provenance, not an attestation of a clean Git revision."""
     root = Path(__file__).resolve().parents[1]
     packages = {}
-    for name in ("pydantic", "langgraph", "langchain-openai", "openai", "tiktoken", "jsonschema"):
+    for name in ("pydantic", "langgraph", "langgraph-checkpoint", "langgraph-checkpoint-sqlite",
+                 "langchain-openai", "openai", "tiktoken", "jsonschema"):
         try:
             packages[name] = version(name)
         except PackageNotFoundError:

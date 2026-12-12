@@ -1,5 +1,20 @@
 """Provider-independent token counts; absent measurements remain unknown."""
 
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class Usage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    input_tokens: int = Field(ge=0, strict=True)
+    output_tokens: int = Field(ge=0, strict=True)
+    total_tokens: int = Field(ge=0, strict=True)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.total_tokens != self.input_tokens + self.output_tokens:
+            raise ValueError("Inconsistent reported usage")
+        return self
+
 
 def token_usage(response) -> dict:
     usage = getattr(response, "usage_metadata", None) or {}

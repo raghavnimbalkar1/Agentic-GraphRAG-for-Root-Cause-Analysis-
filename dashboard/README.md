@@ -24,13 +24,15 @@ without Neo4j.
 | Transaction symptoms | Read-only checkout history, symptom episodes, component/resource windows, freshness and evidence IDs |
 | Incident console | Observations, controlled fault triggers and incident evidence |
 | Incident history | Reports addressed by collector incident ID |
+| Controlled operations | Read-only attempt stage, review barrier and allowlisted preflight reason |
 | Dual graph | Infrastructure/skill graph selector and procedure catalog |
 | Evaluation | Versioned experiment records and labeled historical results |
 | Baseline comparisons | Isolated, explicitly invoked model comparisons |
 | Autonomy runs | Collector-driven campaign outcomes and denominators |
 
 Navigation renders only the selected page. Direct URLs include `/transactions`,
-`/console`, `/incidents`, `/graphs`, `/evaluation`, `/comparisons` and `/autonomy`.
+`/console`, `/incidents`, `/controlled-operations`, `/graphs`, `/evaluation`,
+`/comparisons` and `/autonomy`.
 The overview renders without opening a graph connection. Its dependency map uses
 the existing hand-reviewed localization fixture; health colours come from current
 collector evidence, with provenance and freshness checks. It is a declared map,
@@ -43,10 +45,19 @@ zoom/fit controls and embedded vis-network assets. Theme configuration lives in
 `.streamlit/config.toml`; shared layout styling is in `dashboard/theme.py`.
 The dashboard extra requires Streamlit 1.58 or later within major version 1.
 
-Observe-only monitoring is displayed as delivery disabled. Live fault controls
-require the automatic collector, API and healthy baseline; comparisons may make
-model requests. Do not infer model connectivity from provider configuration or
+The status strip shows agent liveness, collector delivery mode and worker
+admission separately. Live fault injection requires the automatic collector,
+API, healthy baseline and no recorded admission hold. The console rechecks
+admission just before injection. This check is a snapshot, not a reservation;
+the reset control remains independent for cleanup. Comparisons may make model
+requests. Do not infer model connectivity from provider configuration or
 autonomous success from fixed-SOP records.
+
+The live console follows the exact collector incident. It stops on a matching
+worker hold or delivery attention instead of waiting for an RCA report that
+may never arrive. A retained report under review is displayed as historical
+evidence, not a cleared repair. If the matching worker is still active, the
+console waits for it to finish.
 
 Transaction symptoms reads the local evidence store without initializing or
 modifying it. It needs neither a model call nor a Neo4j query for its own data.
@@ -54,6 +65,12 @@ The monitor can be stopped while historical episodes remain visible. A stale
 observation is not current health; an observed recovery is not an agent repair.
 Expired evidence references are reported explicitly. This view provides no
 injection, reset or execution controls.
+
+Controlled operations reads only the default local operation journal. It
+distinguishes a confirmed restart from a verified recovery window and does
+not expose raw receipts, runtime IDs, acknowledgement, or retry actions. An
+active or unreviewed alert-worker hold appears as a separate warning.
+Isolated trial journals remain private and are not loaded by the dashboard.
 
 Component evidence can end now or at a selected checkout's measurement time.
 It shows registered service conditions and available metrics, including missing
