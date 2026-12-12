@@ -131,6 +131,32 @@ async def test_active_worker_excludes_controlled_and_duplicate_delivery_shares_t
     runner.assert_awaited_once()
 
 
+@pytest.mark.asyncio
+async def test_alert_http_queue_full_is_retryable_and_has_no_claim(worker, monkeypatch):
+    manager = IncidentManager(worker / "incidents.sqlite", max_pending=1)
+    monkeypatch.setattr(main.app.state, "incidents", manager)
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def execute(payload):
+        started.set()
+        await release.wait()
+        report = report_for(payload, "ESCALATED")
+        write_report(report)
+        return report
+
+    monkeypatch.setattr(main, "_run_incident", execute)
+    async with client() as http:
+        occupied = asyncio.create_task(send(http, alert("INC-active")))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        try:
+            refused = await send(http, alert("INC-retryable"))
+            assert refused.status_code == 503
+        finally:
+            release.set()
+        assert (await occupied).status_code == 200
+        assert (await send(http, alert("INC-retryable"))).status_code == 200
+
+
 CHILD = """
 import asyncio, os, sys
 from pathlib import Path

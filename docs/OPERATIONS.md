@@ -136,6 +136,11 @@ and stop old workers before upgrading. Keep delivery disabled during review;
 manual acknowledgement records the operator's review but does not repair or
 requeue the incident.
 
+The [worker admission bounds](M5_ACCEPTANCE.md#worker-bounds) distinguish a
+retryable, unclaimed HTTP 503 from a claimed alert that expired before
+execution and requires review. Active Docker calls are not cancelled to free
+queue capacity.
+
 For a bounded connection/probe check:
 
 ```bash

@@ -147,7 +147,7 @@ TRANSIENT_MARKERS = (
 
 
 def _invoke_with_retry(llm: BaseChatModel, messages, attempts: int = 3,
-                       base_delay: float = 1.5):
+                       base_delay: float = 1.5, *, deadline: float | None = None):
     """
     Call the LLM, retrying transient provider errors with exponential backoff.
     A single 429/503 blip should not escalate a resolvable incident to a human.
@@ -156,6 +156,8 @@ def _invoke_with_retry(llm: BaseChatModel, messages, attempts: int = 3,
     final backstop either way.
     """
     for i in range(attempts):
+        if deadline is not None and time.monotonic() + settings.llm_timeout >= deadline:
+            raise TimeoutError("Incident work budget does not cover another model request")
         try:
             return llm.invoke(messages)
         except Exception as e:  # noqa: BLE001 — classified below
@@ -163,6 +165,8 @@ def _invoke_with_retry(llm: BaseChatModel, messages, attempts: int = 3,
             if not transient or i == attempts - 1:
                 raise
             delay = base_delay * (2 ** i)
+            if deadline is not None and time.monotonic() + delay + settings.llm_timeout >= deadline:
+                raise
             log.warning("llm_transient_error_retrying",
                         attempt=i + 1, max_attempts=attempts,
                         retry_in_s=delay, error=str(e)[:200])
@@ -286,7 +290,10 @@ def llm_decide(state: AgentState) -> AgentState:
 
     for attempt in range(2):
         try:
-            response  = _invoke_with_retry(llm, messages)
+            if (deadline := state.get("work_deadline")) is not None:
+                response = _invoke_with_retry(llm, messages, deadline=deadline)
+            else:
+                response = _invoke_with_retry(llm, messages)
             raw_text  = response.content.strip()
 
             # Accumulate token usage (Gemini returns a plain dict)

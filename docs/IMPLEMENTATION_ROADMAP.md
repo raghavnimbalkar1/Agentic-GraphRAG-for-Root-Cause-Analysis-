@@ -505,6 +505,8 @@ verification entry after the effect. A live observe-only preflight confirmed
 12 fresh healthy services and clear admission on the current branch. This
 does not complete M5, pass unattended adaptive execution, or establish
 physical orphan cleanup. Keep the main study and main-branch promotion gated.
+The [M5 acceptance matrix](M5_ACCEPTANCE.md) separates the remaining physical
+checks from unrelated M6-M8 evaluation and product goals.
 
 ### M6. Freeze the Study and Derive Results Step by Step
 

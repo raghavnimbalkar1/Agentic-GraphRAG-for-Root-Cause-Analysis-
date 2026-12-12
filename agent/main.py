@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 
@@ -119,7 +120,7 @@ async def _run_incident(alert: AlertPayload) -> RCAReport:
     from agent.nodes.ingest import ingest_alert
     from agent.nodes.evaluator import _make_report
 
-    initial = {"alert_raw": alert.model_dump(mode="json")}
+    initial = {"alert_raw": alert.model_dump(mode="json"), "work_deadline": time.monotonic() + 180}
     partial = ingest_alert(initial)
     try:
         async for updates in agent_graph.astream(initial, stream_mode="updates"):
@@ -187,12 +188,14 @@ async def _run_guarded_incident(alert: AlertPayload) -> RCAReport:
 
 @app.post("/alert", response_model=None)
 async def handle_alert(alert: AlertPayload, request: Request):
-    from agent.incident_manager import IncidentConflict
+    from agent.incident_manager import IncidentBusy, IncidentConflict
     from core.health import SERVICES
     if alert.service not in SERVICES:
         raise HTTPException(status_code=422, detail="Service is outside the supported deployment")
     try:
         report = await request.app.state.incidents.submit(alert, _run_guarded_incident)
+    except IncidentBusy as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except IncidentConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _incident_response(report)
