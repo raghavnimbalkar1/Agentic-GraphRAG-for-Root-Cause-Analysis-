@@ -17,11 +17,15 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass, field
+import json
 from typing import Optional
 
 import httpx
 
 from core.config import settings
+from core.operation_journal import JournalDenied, OperationJournal
+from core.registry import DEFAULT_DEPLOYMENT
+from simulation.incident_tracking import matching_incident
 
 ALERT_ENDPOINT = f"http://localhost:{settings.alert_listen_port}/alert"
 
@@ -36,6 +40,48 @@ def agent_alive() -> bool:
         return r.status_code == 200
     except Exception:
         return False
+
+
+def _worker_running(alert_id: str) -> bool:
+    try:
+        response = httpx.get(f"http://127.0.0.1:{settings.alert_listen_port}/incidents/{alert_id}",
+                             timeout=2, trust_env=False)
+        if response.status_code == 200:
+            body = response.json()
+            return isinstance(body, dict) and body.get("alert_id") == alert_id and body.get("status") == "IN_PROGRESS"
+    except (httpx.HTTPError, ValueError):
+        pass
+    return False
+
+
+def scenario_outcome(service: str, started_at: float) -> tuple[str, dict | None]:
+    """Combine a matching collector event and report with the current review state."""
+    event, report = matching_incident(service, started_at)
+    if event is None:
+        return "waiting", None
+    alert_id = event["alert_id"]
+    journal = OperationJournal(settings.audit_dir / "controlled_operations.sqlite")
+    try:
+        hold = journal.pending_worker(DEFAULT_DEPLOYMENT.environment_id)
+    except JournalDenied:
+        return "review_unknown", report
+    if hold is not None and hold["alert_id"] == alert_id:
+        if _worker_running(alert_id):
+            return "waiting", None
+        return "review_required", report
+
+    path = settings.audit_dir / "collector_episodes.json"
+    try:
+        episodes = json.loads(path.read_text())
+        episode = episodes.get(service)
+        if (episode and episode.get("payload", {}).get("alert_id") == alert_id
+                and episode.get("state") == "attention_required"):
+            return "delivery_attention", report
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, TypeError, AttributeError):
+        return "review_unknown", report
+    return ("reported", report) if report is not None else ("waiting", None)
 
 
 # ── Background fault runner ──────────────────────────────────────────────────

@@ -316,6 +316,9 @@ class OperationJournal:
         if self.path.is_symlink():
             raise JournalDenied("journal_symlink_unsupported")
         if not self.path.exists():
+            lock = self.path.with_name(self.path.name + ".lock")
+            if lock.exists() or lock.is_symlink():
+                raise JournalDenied("journal_missing_with_retained_lock")
             return None
         try:
             with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:

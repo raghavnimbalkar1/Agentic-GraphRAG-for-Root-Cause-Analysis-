@@ -237,9 +237,6 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
     redraw the graph each tick so the red→green transition is visible. When the
     agent finishes, render the timeline + RCA report from the audit file.
     """
-    # Snapshot which audit reports exist so we can detect the new one.
-    from simulation.incident_tracking import matching_incident
-
     status_box = timeline_slot.status(
         f"Injecting **{fault}** on **{target}** — the telemetry collector will "
         f"detect it and raise the incident (no manual alert)…",
@@ -250,14 +247,13 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
 
     # Live poll loop. The injector only breaks things; the telemetry collector
     # detects the degradation (~5-10s) and fires the alert, then the agent
-    # resolves it. So we wait for a NEW audit report to appear (the resolution
-    # signal) rather than for the injection thread to finish — redrawing the
-    # graph each tick so the red→green transition is visible throughout.
-    report = None
+    # resolves it. Wait for a matching incident outcome or review hold rather
+    # than for the injection thread to finish.
+    outcome, report = "waiting", None
     last_signature = None
     max_wait = 150  # seconds hard cap (covers detect + multi-SOP fallback)
-    t0 = time.time()
-    while time.time() - t0 < max_wait:
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < max_wait:
         # Redraw graph if observed health changed.
         try:
             statuses = fresh_service_statuses(gc.get_service_snapshot())
@@ -282,19 +278,30 @@ def _run_live_scenario(gc, fault, target, graph_slot, timeline_slot) -> None:
                               state="error")
             return
 
-        # Has the agent written a new audit report (incident concluded)?
         try:
-            event, report = matching_incident(target, handle.started_at)
+            outcome, report = agent_log.scenario_outcome(target, handle.started_at)
         except ValueError as exc:
             status_box.update(label=str(exc), state="error")
             return
-        if report is not None:
+        if outcome != "waiting":
             break
 
         time.sleep(0.6)
 
     # Final graph redraw (should be all-green again post-resolution).
     components_html_in(graph_slot, gc)
+
+    review_labels = {
+        "review_required": "Worker review required. An unconfirmed run is still held.",
+        "review_unknown": "Worker review state unavailable. Outcome not confirmed.",
+        "delivery_attention": "Alert delivery requires attention. Outcome not confirmed.",
+    }
+    if outcome in review_labels:
+        status_box.update(label=review_labels[outcome], state="error", expanded=True)
+        if report is not None:
+            st.subheader("Retained RCA report")
+            rca_report.render_report(report)
+        return
 
     if report is None:
         status_box.update(

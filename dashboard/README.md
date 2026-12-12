@@ -53,6 +53,12 @@ the reset control remains independent for cleanup. Comparisons may make model
 requests. Do not infer model connectivity from provider configuration or
 autonomous success from fixed-SOP records.
 
+The live console follows the exact collector incident. It stops on a matching
+worker hold or delivery attention instead of waiting for an RCA report that
+may never arrive. A retained report under review is displayed as historical
+evidence, not a cleared repair. If the matching worker is still active, the
+console waits for it to finish.
+
 Transaction symptoms reads the local evidence store without initializing or
 modifying it. It needs neither a model call nor a Neo4j query for its own data.
 The monitor can be stopped while historical episodes remain visible. A stale

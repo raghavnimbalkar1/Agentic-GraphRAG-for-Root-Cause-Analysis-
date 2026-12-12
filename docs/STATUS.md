@@ -481,6 +481,13 @@ The same rehearsal is a dedicated CI step. It adds process-level M5 evidence
 without a new Groq call, Docker fault or physical recovery result. The live
 interrupted-effect acceptance gate remains open.
 
+The live console now distinguishes a matched incident under review from an
+active worker or an ordinary terminal report. A worker interruption can be
+surfaced even without a report, and a retained `RESOLVED` report does not
+override the matching hold. A stale report or another incident's delivery
+state does not decide the current scenario. The interface changes no review
+state and does not retry a repair.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
