@@ -192,6 +192,15 @@ retry any old ID. One case also checks a second HTTP worker while the first
 still holds the lock. This is process-level acceptance of the local no-replay
 guard with simulated effects, not a physical payment or Redis recovery trial.
 
+The [physical Redis interruption rehearsal](../eval/results/verified/20261212/m5_redis_worker_interruption.json)
+used the real collector, Neo4j and sandbox on application revision `a5a0130`.
+The corrected second trial demonstrated the verification-entry boundary after
+one real restart. A restarted isolated worker denied both duplicate and new
+alerts with HTTP 409, and Docker reported no second restart. The worker retained
+the review hold without writing a terminal report; an outside canary confirmed
+checkout. The failed first trial remains in the record. This does not establish
+physical coverage at every crash boundary or acceptance of unattended delivery.
+
 The earlier physical payment trial remains evidence for its frozen `4a12a86`
 revision, which did not contain this journal. It is not physical acceptance of
 the changed journal-backed executor. No new model request, fault injection or
@@ -217,5 +226,6 @@ Its stages stay reconcilable but cannot release the barrier by terminal
 acknowledgement. Cleanup never proves the old repair happened. The alert worker
 guard is workflow-level: it does not journal each legacy SOP or provide automatic
 repair continuation after a restart. Distributed fencing, adaptive fallback,
-and physical acceptance of the changed worker remain open. M4/M5 and
-main-promotion acceptance are not complete.
+and physical coverage of other worker interruption points remain open. The
+Redis rehearsal passes one local M5 physical gate, not full M4/M5 or
+main-promotion acceptance.

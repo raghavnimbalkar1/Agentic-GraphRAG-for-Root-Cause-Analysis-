@@ -488,6 +488,27 @@ override the matching hold. A stale report or another incident's delivery
 state does not decide the current scenario. The interface changes no review
 state and does not retry a repair.
 
+### December 12: Physical Redis Worker Interruption
+
+The main local agent and collector were brought to the current revision with
+delivery disabled. The observe-only baseline had 12 fresh healthy graph
+observations, clear admission and a passing mock checkout. The
+[two retained Redis trials](../eval/results/verified/20261212/m5_redis_worker_interruption.json)
+used the same application revision, with a private harness and no Groq calls.
+
+- The first detected the measured memory cap but dispatched nothing: its
+  harness checked the wrong heartbeat directory. The guardian restored Redis.
+- The corrected run detected the cap in 10.96 seconds. Neo4j returned exactly
+  one approved Redis restart; its sandbox returned successfully in 2.317
+  seconds. The isolated worker was interrupted at verification entry. Once
+  relaunched, the API retained review and returned 409 for both duplicate and
+  distinct alerts. Docker recorded one restart, and checkout passed without a
+  guardian config reset. All 12 graph observations were healthy afterward.
+
+This passes the physical verification-entry interruption check for one Redis
+case. It does not complete physical checks at every crash boundary or show
+automatic delivery, model selection, exactly-once execution, or a new MTTR.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

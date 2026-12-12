@@ -493,7 +493,10 @@ pure reads but must not blindly repeat uncertain mutations. Test duplicate alert
 delivery and stale worker ownership. Make no unconditional exactly-once claim.
 The [loopback process rehearsal](OPERATION_JOURNAL.md#verification-scope) now
 covers these crash boundaries using actual API processes with simulated effects.
-Physical interrupted-effect acceptance is tracked separately.
+The [Redis physical check](../eval/results/verified/20261212/m5_redis_worker_interruption.json)
+also confirms no replay after a real effect at the verification-entry boundary.
+The first attempt was retained as a harness failure. Keep other physical crash
+points and broader adaptive acceptance separate from this one-case result.
 
 ### M6. Freeze the Study and Derive Results Step by Step
 

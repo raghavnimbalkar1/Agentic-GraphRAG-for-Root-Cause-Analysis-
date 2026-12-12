@@ -1,4 +1,4 @@
-"""Read-only local preflight; --live adds dependency and denied-control probes."""
+"""Local preflight for offline setup, observe-only sensing, or live delivery."""
 
 import argparse
 import json
@@ -92,10 +92,57 @@ def check(live: bool) -> dict:
     return result
 
 
+def observe_only_baseline() -> dict:
+    from core.agent_status import worker_admission
+    from core.config import settings
+    from core.registry import DEFAULT_DEPLOYMENT
+    from core.telemetry import collector_status, fresh_service_statuses
+    from graph.graph_client import GraphClient
+
+    telemetry = collector_status()
+    api = api_reachability()
+    result = {
+        "profile": "observe_only", "api_reachable": api,
+        "worker_admission": worker_admission(settings.alert_listen_port) if api else "unavailable",
+        "collector_state": telemetry["state"], "delivery_enabled": telemetry["delivery_enabled"],
+        "collector_ready": (telemetry.get("schema_version") == 2 and telemetry["state"] == "observe_only"
+                            and telemetry["sensing_ready"] and telemetry["graph_synced"]
+                            and telemetry["delivery_enabled"] is False),
+        "storefront_http": None, "healthy_services": 0, "expected_services": len(DEFAULT_DEPLOYMENT.by_name),
+        "all_services_healthy": False, "checkout": "not_run", "llm_connectivity": "not_probed_no_paid_call",
+    }
+    try:
+        result["storefront_http"] = httpx.get("http://127.0.0.1:8080/", timeout=3, trust_env=False).status_code
+    except httpx.HTTPError:
+        pass
+    graph = None
+    try:
+        graph = GraphClient()
+        statuses = fresh_service_statuses(graph.get_service_snapshot(), max_age=30)
+        expected = set(DEFAULT_DEPLOYMENT.by_name)
+        result["healthy_services"] = sum(statuses.get(service) == "HEALTHY" for service in expected)
+        result["all_services_healthy"] = set(statuses) == expected and set(statuses.values()) == {"HEALTHY"}
+    except Exception as exc:
+        result["graph_error"] = type(exc).__name__
+    finally:
+        if graph is not None:
+            graph.close()
+    result["ready"] = (api and result["worker_admission"] == "clear" and result["collector_ready"]
+                       and result["storefront_http"] == 200 and result["all_services_healthy"])
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--live", action="store_true")
+    profile.add_argument("--observe-only", action="store_true",
+                         help="Check the observable baseline without checkout or Docker operations")
     args = parser.parse_args()
+    if args.observe_only:
+        result = observe_only_baseline()
+        print(json.dumps(result, indent=2))
+        raise SystemExit(0 if result["ready"] else 1)
     result = check(args.live)
     print(json.dumps(result, indent=2))
     required = ["python_compatible", "env_file", "executor_definition"]

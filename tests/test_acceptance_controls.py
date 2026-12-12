@@ -95,6 +95,38 @@ def test_live_preflight_refuses_admission_hold_even_when_all_other_checks_pass(m
     assert '"worker_admission": "worker_hold"' in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("change", ["none", "delivery", "collector_stale", "legacy", "graph_stale",
+                                    "missing_service", "storefront_down", "old_agent", "worker_hold"])
+def test_observe_only_preflight_requires_fresh_complete_baseline(monkeypatch, change):
+    from core.registry import DEFAULT_DEPLOYMENT
+    from scripts import check_environment
+
+    telemetry = {"schema_version": 2, "state": "observe_only", "delivery_enabled": change == "delivery",
+                 "sensing_ready": change != "collector_stale", "graph_synced": True}
+    if change == "legacy":
+        telemetry["schema_version"] = 1
+    snapshot = {service: {"status": "HEALTHY", "age_seconds": 1} for service in DEFAULT_DEPLOYMENT.by_name}
+    if change == "missing_service":
+        del snapshot["redis-cart"]
+    if change == "graph_stale":
+        snapshot["redis-cart"]["age_seconds"] = 31
+    graph = Mock()
+    graph.get_service_snapshot.return_value = snapshot
+    monkeypatch.setattr("core.telemetry.collector_status", lambda: telemetry)
+    monkeypatch.setattr("graph.graph_client.GraphClient", lambda: graph)
+    monkeypatch.setattr(check_environment, "api_reachability", lambda: True)
+    monkeypatch.setattr("core.agent_status.worker_admission", lambda _: {
+        "old_agent": "unavailable", "worker_hold": "worker_hold",
+    }.get(change, "clear"))
+    get = Mock(return_value=httpx.Response(503 if change == "storefront_down" else 200))
+    monkeypatch.setattr(check_environment.httpx, "get", get)
+    result = check_environment.observe_only_baseline()
+    assert result["ready"] is (change == "none")
+    assert result["checkout"] == "not_run"
+    get.assert_called_once_with("http://127.0.0.1:8080/", timeout=3, trust_env=False)
+    graph.close.assert_called_once()
+
+
 def test_live_correlation_checks_actual_collector_condition_field(monkeypatch):
     monkeypatch.setattr("eval.live_acceptance.matching_incident", lambda *args: (
         {"condition": "OOM_KILLED", "alert_id": "INC-X"}, None))

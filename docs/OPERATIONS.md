@@ -157,6 +157,18 @@ no paid model call and performs no remediation. `/health` remains liveness-only;
 `/admission` reports recorded blockers, not a grant or guarantee that later
 work will be accepted.
 
+For an observe-only baseline, use:
+
+```bash
+python -m scripts.check_environment --observe-only
+```
+
+This requires fresh v2 collector sensing with delivery disabled, fresh healthy
+graph statuses for every registered service (at most 30 seconds old), storefront
+HTTP 200 and clear worker admission. It uses no Docker operation, mock checkout,
+or provider call. Run an independent mock checkout separately when the approved
+trial protocol requires transaction-level evidence.
+
 Keep the API loopback-only: its alert endpoint is unauthenticated and can trigger
 real simulation changes. The root Dockerfile packages the API but is not a
 validated containerized remediation deployment. The supported controller and
