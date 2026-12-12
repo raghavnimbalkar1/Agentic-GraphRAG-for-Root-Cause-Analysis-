@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -123 +123 @@
+-	mustConnGRPC(ctx, &svc.paymentSvcConn, svc.paymentSvcAddr)
++	svc.paymentSvcConn = mustConnectPayment(svc.paymentSvcAddr)
+@@ -240 +240 @@
+-		return nil, status.Errorf(codes.Internal, err.Error())
++		return nil, status.Error(codes.Internal, err.Error())
+@@ -370 +370 @@
+-	paymentResp, err := pb.NewPaymentServiceClient(cs.paymentSvcConn).Charge(ctx, &pb.ChargeRequest{
++	paymentResp, err := chargePayment(ctx, cs.paymentSvcConn, &pb.ChargeRequest{

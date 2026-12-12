@@ -48,7 +48,8 @@ registry, bounded local evidence and a separate checkout monitor. Its dashboard
 shows symptom episodes and service/resource windows with evidence IDs, missing
 values and freshness. This profile records frontend symptoms without attributing
 a root or submitting repairs. An opt-in frontend log pilot retains fixed error
-categories and codes, not raw messages; live image validation is pending.
+categories and codes, not raw messages. Local source-format/error-projection
+checks passed; broader live fault/log coverage remains open.
 An offline [trace-import adapter](docs/TRACE_EVIDENCE.md) projects local OTLP/JSON
 exports to registered-service spans and observed client/server calls, with
 explicit gaps. It does not enable tracing or rewrite declared dependencies.
@@ -70,6 +71,12 @@ controls. The declared-scope screen still blocks missing or conflicting evidence
 An [operator command](docs/SHADOW_INVESTIGATION.md#operator-command) is offline by
 default and requires explicit approval before sending evidence to Groq.
 The new loop is not enabled in the live dashboard or remediation workflow.
+
+An opt-in [retained-observation capture command](docs/SHADOW_CAPTURE.md) now
+exports declared Neo4j dependencies and freezes the latest fresh failed
+transaction without accepting an operator-supplied root. A newer healthy or
+unknown transaction blocks an older failure. It starts no model or repair;
+captured inputs feed the existing diagnosis and fresh-evidence recheck interfaces.
 
 An offline [fresh-evidence replanning controller](docs/SHADOW_REPLANNING.md) now
 preserves the original symptom across frozen epochs, retires old candidates and
@@ -310,6 +317,17 @@ python -m pytest tests/ -q
 python -m ruff check agent core graph simulation dashboard eval scripts tests --select F
 python -m eval.research_benchmark --dry-run --max-calls 0
 ```
+
+Development setup includes the optional checkpoint dependencies. The shadow
+diagnostic workflow supports [local SQLite checkpoints](docs/WORKFLOW_CHECKPOINTS.md)
+and read-only restart inspection. Saved history does not resume a repair or
+restore execution permission; this is separate from the legacy API path.
+An [explicit diagnostic continuation](docs/DIAGNOSTIC_CONTINUATION.md) can begin
+a new evidence epoch from completed history while preserving spent accounting
+and enforcing the operation journal's review barriers. It does not resume repairs.
+Separate [request-sandbox cleanup](docs/REQUEST_SANDBOX_CLEANUP.md) permits one
+explicit immutable-ID removal of an exact reserved orphan. It retains the
+deployment barrier and requires a new independent health review before closure.
 
 The default suite makes no live model calls. Live graph checks and physical
 experiments require explicit opt-in. The

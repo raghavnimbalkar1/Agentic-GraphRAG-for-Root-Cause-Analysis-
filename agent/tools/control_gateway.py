@@ -11,11 +11,13 @@ import time
 
 from core.config import settings
 from core.health import NETWORK
+from core.payment_endpoint import PAYMENT, PaymentEndpoint, check_payment_reconnect, confirm_payment_endpoint
 from core.procedure_contracts import OPERATION_TARGETS, SCRIPT_OPERATIONS
 
 
 class ControlSession(AbstractContextManager):
-    def __init__(self, client, script: Path, target_name: str, timeout: int):
+    def __init__(self, client, script: Path, target_name: str, timeout: float, *, payment_endpoint=None):
+        self.deadline = time.monotonic() + timeout
         root = settings.sops_dir.resolve()
         relative = script.resolve().relative_to(root).as_posix()
         self.operation = SCRIPT_OPERATIONS[relative]
@@ -27,7 +29,10 @@ class ControlSession(AbstractContextManager):
         if self.target.attrs.get("Config", {}).get("Labels", {}).get("rca.managed") != "online-boutique":
             raise ValueError("Target is not owned by the RCA simulation")
         self.container_id = self.target.id
-        self.deadline = time.monotonic() + timeout
+        if payment_endpoint is not None and (type(payment_endpoint) is not PaymentEndpoint or self.operation != "restart"
+                or target_name != PAYMENT or payment_endpoint.instance_id != self.container_id):
+            raise ValueError("invalid_payment_endpoint_binding")
+        self.payment_endpoint = payment_endpoint
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.result = None
@@ -53,6 +58,17 @@ class ControlSession(AbstractContextManager):
 
     def _perform(self, target) -> dict:
         if self.operation in {"restart", "restart_redis"}:
+            if self.payment_endpoint is not None:
+                saved = self.payment_endpoint
+                check_payment_reconnect(self.client, target, saved)
+                if time.monotonic() >= self.deadline:
+                    raise TimeoutError("Payment restart authorization expired during endpoint validation")
+                target.restart(timeout=5)
+                target.reload()
+                network = check_payment_reconnect(self.client, target, saved)
+                network.connect(target, aliases=[PAYMENT], ipv4_address=str(saved.ipv4))
+                confirm_payment_endpoint(target, saved)
+                return {"success": True, "action": self.operation, "target": target.name}
             networks = target.attrs.get("NetworkSettings", {}).get("Networks", {})
             if target.attrs.get("State", {}).get("Paused"):
                 target.unpause()

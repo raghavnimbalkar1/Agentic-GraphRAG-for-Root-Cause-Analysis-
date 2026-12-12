@@ -14,6 +14,34 @@ from graph.scripts import init_graph
 from tests.helpers import make_state
 
 
+def test_expired_work_budget_denies_execution_before_docker(monkeypatch):
+    from agent.nodes import executor
+
+    monkeypatch.setattr(executor, "monotonic", lambda: 100)
+    client = Mock(side_effect=AssertionError("Docker opened after work budget expired"))
+    monkeypatch.setattr(executor.docker, "DockerClient", client)
+    result = executor.run_sop({**make_state(), "work_deadline": 100})
+    assert "work budget" in result["error_message"]
+    client.assert_not_called()
+
+
+def test_work_budget_is_checked_again_after_runtime_preflight(monkeypatch):
+    from agent.nodes import executor
+    from core.health import Observation
+
+    clock = iter([100, 131])
+    monkeypatch.setattr(executor, "monotonic", lambda: next(clock))
+    client = Mock()
+    monkeypatch.setattr(executor.docker, "DockerClient", lambda **_kwargs: client)
+    monkeypatch.setattr("core.health.observe_many", lambda *_args: {"redis-cart": Observation("OOM_KILLED", "fixture")})
+    execute = Mock(side_effect=AssertionError("Expired preflight must not open the sandbox"))
+    monkeypatch.setattr(executor, "execute_sop", execute)
+    result = executor.run_sop({**make_state(root_condition="OOM_KILLED"), "work_deadline": 160})
+    assert "expired during execution preflight" in result["error_message"]
+    execute.assert_not_called()
+    client.close.assert_called_once()
+
+
 def test_stale_snapshot_prevents_remediation_lookup(monkeypatch):
     from core.health import SERVICES
     client = Mock()

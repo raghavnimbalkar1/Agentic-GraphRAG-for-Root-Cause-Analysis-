@@ -127,6 +127,20 @@ collector before starting the new one. Use the same working directory and audit
 path for the API, dashboard and collector. A collector restart preserves pending
 incident IDs; it is not permission to repeat an uncertain repair.
 
+The updated alert worker shares the [operation journal](OPERATION_JOURNAL.md#alert-worker-integration)
+with the controlled executor. An interrupted or unconfirmed run holds the
+deployment for review. The collector treats HTTP 409 and a matching terminal
+report flagged `worker_review_required` as attention-required, not retryable
+delivery. Use the same local audit directory for all cooperating processes
+and stop old workers before upgrading. Keep delivery disabled during review;
+manual acknowledgement records the operator's review but does not repair or
+requeue the incident.
+
+The [worker admission bounds](M5_ACCEPTANCE.md#worker-bounds) distinguish a
+retryable, unclaimed HTTP 503 from a claimed alert that expired before
+execution and requires review. Active Docker calls are not cancelled to free
+queue capacity.
+
 For a bounded connection/probe check:
 
 ```bash
@@ -140,10 +154,25 @@ graph health and uses the existing temporary readiness-probe container. Do not
 run it beside another collector. SIGINT/SIGTERM requests a stop after the current
 bounded probe; abrupt termination is detected through heartbeat expiry.
 
-The live preflight requires delivery enabled and deliberately fails in
-observe-only mode. It checks independent health, ownership, graph freshness,
+The live preflight requires delivery enabled and no recorded admission hold.
+It deliberately fails in observe-only mode or when the worker admission
+state is unavailable. It checks independent health, ownership, graph freshness,
 API liveness and controller reachability using a denied-token request. It makes
-no paid model call and performs no remediation.
+no paid model call and performs no remediation. `/health` remains liveness-only;
+`/admission` reports recorded blockers, not a grant or guarantee that later
+work will be accepted.
+
+For an observe-only baseline, use:
+
+```bash
+python -m scripts.check_environment --observe-only
+```
+
+This requires fresh v2 collector sensing with delivery disabled, fresh healthy
+graph statuses for every registered service (at most 30 seconds old), storefront
+HTTP 200 and clear worker admission. It uses no Docker operation, mock checkout,
+or provider call. Run an independent mock checkout separately when the approved
+trial protocol requires transaction-level evidence.
 
 Keep the API loopback-only: its alert endpoint is unauthenticated and can trigger
 real simulation changes. The root Dockerfile packages the API but is not a

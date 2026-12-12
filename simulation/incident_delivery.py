@@ -71,7 +71,10 @@ class IncidentDelivery:
                 raise ValueError("Agent did not acknowledge this incident")
             with self.lock:
                 if self.episodes.get(service) is episode:
-                    episode.update(state="acknowledged", outcome=body["status"])
+                    if body.get("worker_review_required") is True:
+                        episode.update(state="attention_required", outcome=body["status"], error="worker_review_required")
+                    else:
+                        episode.update(state="acknowledged", outcome=body["status"])
                     self._save()
         except Exception as exc:
             with self.lock:

@@ -37,3 +37,19 @@ def test_exhausted_retries_reraise_last_transient_error():
     with pytest.raises(RuntimeError):
         reasoner._invoke_with_retry(llm, [], attempts=3)
     assert llm.calls == 3
+
+
+def test_expired_work_budget_does_not_contact_model(monkeypatch):
+    monkeypatch.setattr(reasoner.time, "monotonic", lambda: 100)
+    llm = FakeLLM([])
+    with pytest.raises(TimeoutError, match="work budget"):
+        reasoner._invoke_with_retry(llm, [], deadline=100 + reasoner.settings.llm_timeout)
+    assert llm.calls == 0
+
+
+def test_retry_stops_when_remaining_time_cannot_cover_backoff(monkeypatch):
+    monkeypatch.setattr(reasoner.time, "monotonic", lambda: 100)
+    llm = FakeLLM([RuntimeError("503 service unavailable")])
+    with pytest.raises(RuntimeError, match="503"):
+        reasoner._invoke_with_retry(llm, [], deadline=101 + reasoner.settings.llm_timeout)
+    assert llm.calls == 1

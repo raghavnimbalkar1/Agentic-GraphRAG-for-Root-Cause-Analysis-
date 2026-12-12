@@ -14,6 +14,7 @@ calls sandbox_tools.execute_sop() to run it in an isolated container.
 from __future__ import annotations
 
 from pathlib import Path
+from time import monotonic
 import docker
 
 from core import get_logger, settings
@@ -50,6 +51,14 @@ def run_sop(state: AgentState) -> AgentState:
     skill       = state.get("current_skill", "unknown")
     script_path = state.get("current_script", "")
     script_type = state.get("current_script_type", "bash")
+    timeout = state.get("current_timeout", 30)
+
+    def work_budget_exhausted():
+        deadline = state.get("work_deadline")
+        return deadline is not None and monotonic() + timeout >= deadline
+
+    if work_budget_exhausted():
+        return {**state, "error_message": "Incident work budget does not cover SOP execution"}
 
     if not script_path:
         log.error("executor_no_script_path", skill=skill)
@@ -93,12 +102,14 @@ def run_sop(state: AgentState) -> AgentState:
         "RCA_INCIDENT_ID":   state.get("alert_id", ""),
     }
 
+    if work_budget_exhausted():
+        return {**state, "error_message": "Incident work budget expired during execution preflight"}
     result = execute_sop(
         script_path=host_path,
         script_type=script_type,
         risk_level=state.get("current_risk_level", "LOW"),
         env_vars=env_vars,
-        timeout=state.get("current_timeout", 30),
+        timeout=timeout,
     )
 
     # Attach the actual skill name (sandbox_tools doesn't know it)

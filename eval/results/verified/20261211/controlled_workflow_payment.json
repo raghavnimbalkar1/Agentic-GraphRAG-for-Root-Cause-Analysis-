@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "kind": "single-operator-controlled-development-acceptance",
+  "date_utc": "2026-12-11",
+  "source_revision": "265b86f3baeacd8b935f7b75b4b04527fa739d71",
+  "environment": "local-online-boutique",
+  "fault": "paymentservice-network-disconnection",
+  "outcome": "verified_recovery_window",
+  "passed": true,
+  "diagnosis": {
+    "policy": "FixedProbePolicy",
+    "external_model_calls": 0,
+    "completed_parent_process_exited_before_child": true,
+    "parent_decisions": 2,
+    "child_decisions": 2,
+    "parent_and_child_target": "paymentservice",
+    "parent_and_child_condition": "readiness_failure",
+    "fresh_failed_checkout_per_epoch": true,
+    "injection_target_given_to_diagnostic_policy": false
+  },
+  "execution": {
+    "operator_approved_target": "paymentservice",
+    "operator_approved_skill": "Payment_Restart_SOP",
+    "dispatches": 1,
+    "confirmed": true,
+    "request_sandbox_removed_before_effect": true,
+    "implementation": "fixed-trusted-controller-restart-and-reconnect",
+    "journal_parent_and_child_link_confirmed": true,
+    "deployment_barrier_retained_in_trial_journal": true
+  },
+  "verification": {
+    "scope_size": 8,
+    "component_rounds": 24,
+    "healthy_component_rounds": 23,
+    "initial_unhealthy_signal": "paymentservice-DEGRADED-readiness",
+    "scoped_fresh_graph_healthy": 8,
+    "component_soak_seconds": 120.85544812539592,
+    "verification_elapsed_seconds": 143.77461591688916,
+    "elapsed_is_mttr": false,
+    "post_operation_healthy_private_checkouts": 4,
+    "durable_repair_established": false
+  },
+  "application_probes": {
+    "approved_maximum": 8,
+    "actual": 8,
+    "baseline_healthy": 1,
+    "fault_observed_failed": 2,
+    "post_operation_healthy": 4,
+    "post_trial_healthy": 1
+  },
+  "guardian": {
+    "endpoint_restoration_confirmed": true,
+    "reconnected_endpoint": false,
+    "original_ip_preserved": false,
+    "exit_code": 0
+  },
+  "final_fresh_graph_healthy": 12,
+  "automatic_delivery_enabled": false,
+  "new_automatic_reports": 0,
+  "new_readiness_probe_leftovers": 0,
+  "limitations": [
+    "one-known-scenario-not-a-success-rate-estimate",
+    "fixed-policy-not-a-current-source-groq-or-model-sop-selection-trial",
+    "trial-specific-local-journal-not-a-test-of-production-or-distributed-fencing",
+    "sampled-recovery-window-not-long-term-durability-or-mttr",
+    "not-an-automatic-worker-dashboard-or-unknown-effect-recovery-trial"
+  ]
+}
