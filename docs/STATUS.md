@@ -509,6 +509,20 @@ This passes the physical verification-entry interruption check for one Redis
 case. It does not complete physical checks at every crash boundary or show
 automatic delivery, model selection, exactly-once execution, or a new MTTR.
 
+### December 12: Roadmap Audit and Study Instrumentation
+
+The local observe-only baseline passed with all 12 services healthy and
+admission clear. M5 safety and operator review are implemented, with five
+simulated process interruption points and one passed physical boundary.
+Other physical boundaries and broader adaptive acceptance remain open.
+
+The offline [December evidence ledger](M5_DEVELOPMENT_EVIDENCE.md) preserves
+14 records across 11 exports, including the stopped preflight, failed
+recoveries and both Redis interruption attempts. The reproducible figure
+separates sampled recovery from the no-replay endpoint and links every
+point to a source record. CI checks the ledger; this increment did not start
+the main study or make model requests.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -136,6 +136,10 @@ graph/catalog snapshots, hashes, scoring code, figure manifests and a failure
 ledger. Re-run plots from those exports in a clean environment. A second person
 should trace several figure points back to raw observations and recompute them.
 
+The [December development ledger](M5_DEVELOPMENT_EVIDENCE.md) exercises this
+process on non-matched acceptance records. Do not reuse those rows as a
+held-out comparison or general recovery denominator.
+
 ## Metric Definitions
 
 | Metric | Definition / denominator | Reporting constraint |

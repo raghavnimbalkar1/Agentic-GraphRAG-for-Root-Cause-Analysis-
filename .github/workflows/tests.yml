@@ -55,6 +55,7 @@ jobs:
           python -m eval.shadow_controls
           python -m eval.shadow_controls --screened
           python -m eval.shadow_controls --screened --compact
+          python -m eval.m5_development_evidence
 
       - name: Validate supported setup and Compose definitions
         run: |

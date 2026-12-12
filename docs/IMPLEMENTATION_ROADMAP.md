@@ -498,6 +498,14 @@ also confirms no replay after a real effect at the verification-entry boundary.
 The first attempt was retained as a harness failure. Keep other physical crash
 points and broader adaptive acceptance separate from this one-case result.
 
+**December 12 status audit.** The guard, diagnostic continuation, operator
+reconciliation and dashboard presentation are implemented. Process-level
+tests cover five interruption points; the physical Redis record covers only
+verification entry after the effect. A live observe-only preflight confirmed
+12 fresh healthy services and clear admission on the current branch. This
+does not complete M5, pass unattended adaptive execution, or establish
+physical orphan cleanup. Keep the main study and main-branch promotion gated.
+
 ### M6. Freeze the Study and Derive Results Step by Step
 
 Implementation areas: `eval/protocol.py`, `eval/research_benchmark.py`,
@@ -508,6 +516,11 @@ Begin event instrumentation with M0; begin replay comparisons with M2. Freeze th
 main physical experiment only after M0-M5 acceptance. Use the
 [journal study plan](JOURNAL_STUDY_PLAN.md) and
 [evaluation protocol](EVALUATION_PROTOCOL.md) for detailed endpoint definitions.
+
+The offline [December evidence ledger and figure](M5_DEVELOPMENT_EVIDENCE.md)
+index the development records, retain failures and the pre-fault stop, and
+separate acceptance endpoints. This is instrumentation rehearsal, not a
+protocol freeze for the main study.
 
 | Comparison ID | Arms and controlled information | Question |
 | --- | --- | --- |
