@@ -504,9 +504,11 @@ tests cover five interruption points; the physical Redis record covers only
 verification entry after the effect. A live observe-only preflight confirmed
 12 fresh healthy services and clear admission on the current branch. This
 does not complete M5, pass unattended adaptive execution, or establish
-physical orphan cleanup. Keep the main study and main-branch promotion gated.
-The [M5 acceptance matrix](M5_ACCEPTANCE.md) separates the remaining physical
-checks from unrelated M6-M8 evaluation and product goals.
+physical orphan cleanup at that revision.
+The later [M5 acceptance matrix](M5_ACCEPTANCE.md) records the completed
+physical orphan cleanup and pre-acknowledgement checks. M5 is accepted in
+its single-host, operator-reviewed scope. The matched-study freeze and
+unattended adaptive acceptance remain separate gates.
 
 ### M6. Freeze the Study and Derive Results Step by Step
 
@@ -744,7 +746,7 @@ identify where deterministic policies are sufficient and where investigation hel
 - [ ] M2: bounded diagnostic decisions and deterministic control.
 - [ ] M3: fresh-evidence replanning in shadow mode.
 - [ ] M4: procedure contracts and guarded adaptive remediation.
-- [ ] M5: persistent state and uncertain-operation reconciliation.
+- [x] M5: persistent state and uncertain-operation reconciliation, within the documented local scope.
 - [ ] M6: frozen comparison, complete trial ledger and reproducible figures.
 - [ ] M7: second live environment and separately measured scale/concurrency.
 - [ ] M8: local-first distribution, supported-application onboarding and website.

@@ -523,6 +523,17 @@ separates sampled recovery from the no-replay endpoint and links every
 point to a source record. CI checks the ledger; this increment did not start
 the main study or make model requests.
 
+### December 12: Single-Host M5 Acceptance
+
+Both remaining [M5 physical closure checks](M5_ACCEPTANCE.md) passed on
+`8f31440`. An inert stopped request was removed once by exact ID while the
+deployment barrier remained. After one physical Redis restart, the isolated
+worker was stopped before controller acknowledgement; both replay requests
+returned 409 and the journal required review. Checkout and all 12 services
+were healthy afterward. No Groq call or automatic delivery ran. M5 is accepted
+within the documented single-host scope; the main study and unattended
+adaptive repair are not accepted by these results.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
@@ -915,7 +926,7 @@ Repeated/live acceptance, M1-M3 completion and main promotion remain open.
 | M2: bounded investigation | Tools, trace context, frozen replay, fixed baseline, structured model loop and repeated synthetic development acceptance in shadow mode | Held-out final-profile and real-incident acceptance; no active repair integration |
 | M3: fresh-evidence replanning | Frozen shadow epochs, candidate retirement, shared process-local accounting and explicit two-epoch research caps | Measured full-scope model/policy acceptance, live evidence refresh, preflight/action binding and guarded live acceptance |
 | M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and adaptive alert delivery |
-| M5: workflow persistence | Operation journal, passive review, completed-history continuation, guarded handoff, local worker restart hold and dashboard visibility | Broader physical acceptance, live worker restart coverage and recovery beyond the single-host operator-reviewed model |
+| M5: workflow persistence | Accepted for the single-host operator-reviewed scope, including physical no-replay and exact orphan cleanup | Distributed and unattended recovery are outside this acceptance |
 | M6-M8 | Planned | Final matched evaluation, transfer and distribution |
 
 **M1 is not signed off; M2 is being developed in parallel.** Synthetic trace or

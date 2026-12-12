@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "m5_physical_orphan_cleanup",
+  "application_revision": "8f31440d7e12201b9ea4cc50d6048ee1416fd59e",
+  "outcome": "passed",
+  "fixture_containers": 1,
+  "fixture_started": false,
+  "fixture_network": "none",
+  "exact_id_removals": 1,
+  "removal_acknowledged": true,
+  "absence_observed": true,
+  "second_cleanup_denied": true,
+  "journal_stage": "cleanup_finished",
+  "barrier_retained": true,
+  "managed_target_changed": false,
+  "provider_calls": 0,
+  "automatic_delivery": false,
+  "scope": "One stopped inert request fixture, isolated journal. Cleanup verified; no managed-service repair or recovery claimed."
+}

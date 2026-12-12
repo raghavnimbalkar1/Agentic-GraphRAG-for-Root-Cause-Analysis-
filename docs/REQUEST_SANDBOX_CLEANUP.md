@@ -110,4 +110,8 @@ create/remove calls, external changes and hostile filesystem writes are not fenc
 An absence observation cannot exclude a late create or prove exactly-once effects.
 Changed implementation digests can also block later catalog reconciliation.
 Automatic workers, distributed recovery, general orphan discovery and current-source
-physical acceptance remain outside this increment. M5 is not complete.
+physical acceptance were outside that increment. A [later physical fixture check](../eval/results/verified/20261212/m5-closure/orphan_cleanup.json)
+on `8f31440` passed: the exact stopped request was removed once with confirmed
+absence, a second cleanup was denied, and the deployment barrier was retained.
+No managed container was changed. This covers the documented local M5 gate, not
+general Docker orphan discovery or distributed fencing.

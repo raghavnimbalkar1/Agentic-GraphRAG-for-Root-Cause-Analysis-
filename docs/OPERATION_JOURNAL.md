@@ -201,6 +201,12 @@ the review hold without writing a terminal report; an outside canary confirmed
 checkout. The failed first trial remains in the record. This does not establish
 physical coverage at every crash boundary or acceptance of unattended delivery.
 
+The [later Redis pre-acknowledgement check](../eval/results/verified/20261212/m5-closure/redis_before_ack.json)
+interrupted the isolated worker after the controller performed a real restart
+but before it acknowledged it. Replay returned HTTP 409, Docker recorded one
+restart, and the hold survived. These tests complete the documented
+[single-host M5 acceptance scope](M5_ACCEPTANCE.md).
+
 The earlier physical payment trial remains evidence for its frozen `4a12a86`
 revision, which did not contain this journal. It is not physical acceptance of
 the changed journal-backed executor. No new model request, fault injection or
@@ -227,5 +233,5 @@ acknowledgement. Cleanup never proves the old repair happened. The alert worker
 guard is workflow-level: it does not journal each legacy SOP or provide automatic
 repair continuation after a restart. Distributed fencing, adaptive fallback,
 and physical coverage of other worker interruption points remain open. The
-Redis rehearsal passes one local M5 physical gate, not full M4/M5 or
-main-promotion acceptance.
+two Redis rehearsals and exact orphan cleanup satisfy the documented local M5
+gate. They do not establish wider M4 acceptance or independently approve a release.
