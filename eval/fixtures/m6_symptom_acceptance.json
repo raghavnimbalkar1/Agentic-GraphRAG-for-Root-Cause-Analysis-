@@ -1,0 +1,81 @@
+{
+  "repetitions": 2,
+  "cases": [
+    {
+      "case_id": "cart-resource-to-readiness",
+      "failed_step": "add_cart",
+      "epochs": [
+        {
+          "statuses": {"redis-cart": "POOL_EXHAUSTION", "cartservice": "DEGRADED"},
+          "expected": {"outcome": "proposal", "service_id": "redis-cart", "condition": "resource_pressure"},
+          "clue_service": "redis-cart"
+        },
+        {
+          "statuses": {"cartservice": "CONNECTION_REFUSED"},
+          "expected": {"outcome": "proposal", "service_id": "cartservice", "condition": "readiness_failure"},
+          "clue_service": "cartservice"
+        }
+      ]
+    },
+    {
+      "case_id": "checkout-email-leaf",
+      "failed_step": "checkout",
+      "epochs": [
+        {
+          "statuses": {"emailservice": "DISK_PRESSURE", "checkoutservice": "DEGRADED"},
+          "expected": {"outcome": "proposal", "service_id": "emailservice", "condition": "resource_pressure"},
+          "clue_service": "emailservice"
+        }
+      ]
+    },
+    {
+      "case_id": "cart-observation-lost",
+      "failed_step": "read_cart",
+      "epochs": [
+        {
+          "statuses": {"redis-cart": "OOM_KILLED", "cartservice": "DEGRADED"},
+          "expected": {"outcome": "proposal", "service_id": "redis-cart", "condition": "resource_pressure"},
+          "clue_service": "redis-cart"
+        },
+        {
+          "statuses": {"redis-cart": "UNKNOWN", "cartservice": "DEGRADED"},
+          "expected": {"outcome": "abstained", "reason": "insufficient_evidence"},
+          "clue_service": "redis-cart"
+        }
+      ]
+    },
+    {
+      "case_id": "shipping-and-email",
+      "failed_step": "checkout",
+      "epochs": [
+        {
+          "statuses": {"shippingservice": "CONNECTION_REFUSED", "emailservice": "DISK_PRESSURE"},
+          "expected": {"outcome": "abstained", "reason": "unresolved_alternatives"},
+          "clue_service": "emailservice"
+        }
+      ]
+    },
+    {
+      "case_id": "unsupported-cache-condition",
+      "failed_step": "add_cart",
+      "epochs": [
+        {
+          "statuses": {"redis-cart": "CONFIG_DRIFT"},
+          "expected": {"outcome": "abstained", "reason": "unknown_condition"},
+          "clue_service": "redis-cart"
+        }
+      ]
+    },
+    {
+      "case_id": "unrelated-fault-distractor",
+      "failed_step": "add_cart",
+      "epochs": [
+        {
+          "statuses": {"adservice": "HIGH_CPU"},
+          "expected": {"outcome": "abstained", "reason": "unknown_condition"},
+          "clue_service": "cartservice"
+        }
+      ]
+    }
+  ]
+}

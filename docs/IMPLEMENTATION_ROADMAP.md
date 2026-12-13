@@ -532,6 +532,12 @@ It assesses the full schedule and preserves failed or missing slots. The
 pilot found retrieval parity; production Neo4j, held-out cases and the main
 study are not covered by that result.
 
+The [symptom-first preflight](M6_SYMPTOM_ACCEPTANCE.md) freezes six synthetic
+diagnosis cases, including later evidence that changes the candidate and later
+evidence that forces abstention. Eight fixed-policy epoch controls passed.
+The planned model repetitions and physical hold-out are still open. These
+results do not replace the matched `diagnosis` comparison below.
+
 | Comparison ID | Arms and controlled information | Question |
 | --- | --- | --- |
 | `diagnosis` | Deterministic graph/evidence policy vs model investigation, with the same initial evidence, tools and budgets | Does adaptive investigation help identify supported causes? |

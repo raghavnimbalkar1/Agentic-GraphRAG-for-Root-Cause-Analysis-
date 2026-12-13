@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "kind": "m6-symptom-first-offline-preflight",
+  "fixture_sha256": "1bdf972782bb39f338cb6a6fa11092420a17ec222c5e9c52123925ebda4e9da3",
+  "campaign_digest": "088b17f99f61c3f707c4b3da5b12decdfffb442129a9667fec11902116589933",
+  "fixed_preflights_passed": true,
+  "planned_model_trials": 12,
+  "model_trials_not_run": 12,
+  "proposed_call_ceiling": 64,
+  "new_model_calls": 0,
+  "model_trial_authorized": false,
+  "held_out_independently_verified": false,
+  "execution_authorized": false,
+  "cases": [
+    {"case_id": "cart-resource-to-readiness", "epoch_controls_passed": [true, true], "candidate_lifecycle_matches": true, "passed": true},
+    {"case_id": "checkout-email-leaf", "epoch_controls_passed": [true], "candidate_lifecycle_matches": true, "passed": true},
+    {"case_id": "cart-observation-lost", "epoch_controls_passed": [true, true], "candidate_lifecycle_matches": true, "passed": true},
+    {"case_id": "shipping-and-email", "epoch_controls_passed": [true], "candidate_lifecycle_matches": true, "passed": true},
+    {"case_id": "unsupported-cache-condition", "epoch_controls_passed": [true], "candidate_lifecycle_matches": true, "passed": true},
+    {"case_id": "unrelated-fault-distractor", "epoch_controls_passed": [true], "candidate_lifecycle_matches": true, "passed": true}
+  ]
+}

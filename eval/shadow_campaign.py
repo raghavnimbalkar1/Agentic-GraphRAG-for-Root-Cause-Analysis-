@@ -8,14 +8,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from agent.evidence_policy import assess_dependencies
-from agent.shadow import Usage
+from agent.evidence_policy import assess_dependencies, scope_evidence_deadline
+from agent.investigation import InvestigationSession
+from agent.shadow import ANCHORS, Usage, project_feedback
 from agent.shadow_budget import epoch_limits
+from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from eval.shadow_controls import assess_control
 from eval.shadow_preflight import RecordingPolicy
 from eval.shadow_replan import ReplanningInvestigation
 from eval.shadow_replan_assess import EpochControl
-from eval.shadow_replay import _encoded, _read_json, _write_new, implementation_manifest, load_inputs, save_inputs
+from eval.shadow_replay import (
+    _encoded, _read_json, _write_new, implementation_manifest, load_inputs, materialize, save_inputs,
+)
 
 
 class CampaignCase(BaseModel):
@@ -98,17 +102,19 @@ def prepare_campaign(plan, output: Path):
         policy = RecordingPolicy()
         controller = ReplanningInvestigation(inputs[0], profile="two-epoch-v1",
             evidence_layout="time-indexed-v1", investigation_protocol="bounded-coverage-v1")
-        passed = []
+        rows = []
         for value, control in zip(inputs, case.controls, strict=True):
             report = controller.run_epoch(value, policy).get("report")
-            passed.append(bool(report and _control_score(report, control)["control_passed"]
+            rows.append(bool(report and _control_score(report, control)["control_passed"]
+                and all(_frozen_evidence_checks(value, report, controller.evidence_limits))
                 and (control.expected.outcome != "proposal" or report["candidate_screened"])))
         baseline = controller.snapshot()
+        lifecycle = _candidate_lifecycle_matches(baseline, inputs)
         _write_new(output / case.case_id / "fixed.json", baseline)
         _write_new(output / case.case_id / "fixed-prompts.json", policy.prompts)
         normalized.append(case.model_copy(update={"inputs": tuple(paths)}).model_dump(mode="json"))
-        preflights.append({"case_id": case.case_id, "passed": all(passed),
-            "epoch_controls_passed": passed, "controls_sha256": _digest(controls),
+        preflights.append({"case_id": case.case_id, "passed": all(rows) and lifecycle,
+            "epoch_controls_passed": rows, "candidate_lifecycle_matches": lifecycle, "controls_sha256": _digest(controls),
             "fixed_sha256": _digest(baseline), "prompts_sha256": _digest(policy.prompts)})
     if implementation_manifest() != implementation:
         raise ValueError("Source changed during campaign preparation")
@@ -165,6 +171,58 @@ def check_campaign(root: Path):
     return body, plan
 
 
+def _frozen_evidence_checks(value, report, limits):
+    """Reproduce tool feedback from the frozen bundle, not the report's asserted readings."""
+    context = report["initial_context"]
+    with materialize(value) as path:
+        session = InvestigationSession(path, symptom_evidence_id=value.symptom_evidence_id,
+                                       as_of=value.as_of, limits=limits, clock=lambda: 0.0)
+        context_matches = (context["availability_cutoff"] == value.as_of.isoformat()
+            and context["symptom"] == session.initial_context()["symptom"]
+            and context["topology"] == value.topology.model_dump(mode="json")
+            and context["registered_services"] == sorted(REGISTRY.by_name)
+            and context["workflow_anchors"] == ANCHORS and context["root_cause_node"] is None
+            and context["execution_authorized"] is False)
+        for turn in report["turns"]:
+            for item in turn.get("feedback", []):
+                expected = project_feedback(session.call({**(item["request"] or {}), "tool": item["tool"]}))
+                if _encoded(item) != _encoded(expected):
+                    return context_matches, False
+        return context_matches, session.snapshot()["calls_used"] == report["session"]["calls_used"]
+
+
+def _candidate_lifecycle_matches(snapshot, inputs):
+    """Bind each candidate to its evidence epoch and forbid carrying an old one forward."""
+    if (any(snapshot[field] for field in ("candidate_rechecks", "procedure_offers", "procedure_selections",
+            "procedure_evidence_digests")) or any(snapshot[field] is not None for field in (
+            "current_consistency_check", "current_procedure_offer", "procedure_execution"))):
+        return False
+    expected = [(index, value, event["report"]) for index, (value, event) in
+        enumerate(zip(inputs, snapshot["epochs"], strict=True), 1)
+        if event.get("report") and event["report"]["candidate_screened"] is True]
+    candidates = snapshot["candidates"]
+    if not isinstance(candidates, list) or len(candidates) != len(expected):
+        return False
+    current = None
+    for row, (index, value, report) in zip(candidates, expected, strict=True):
+        proposal = report["result"].get("proposal")
+        if (not isinstance(proposal, dict) or row["epoch"] != index or row["input_digest"] != value.digest
+                or row["proposal"] != proposal or row["revision"] != "CAND-" + _digest([value.digest, proposal])
+                or row["valid_until"] != scope_evidence_deadline(report["initial_context"], report["turns"]).isoformat()
+                or row["execution_authorized"] is not False):
+            return False
+        state, reason, cutoff = row["state"], row["retirement_reason"], row["retired_at_cutoff"]
+        if state == "provisional" and index == len(inputs) and reason is None and cutoff is None:
+            current = row
+        elif state == "superseded" and index < len(inputs) and reason == "fresh_epoch" and cutoff == inputs[index].as_of.isoformat():
+            continue
+        elif state == "expired" and reason in {"freshness_expired", "time_exhausted", "incident_stopped"} and cutoff is None:
+            continue
+        else:
+            return False
+    return snapshot["current_candidate"] == current
+
+
 def _assess_snapshot(snapshot, case, body, inputs):
     evidence_limits, shadow_limits = epoch_limits("two-epoch-v1")
     events = snapshot["epochs"]
@@ -212,11 +270,9 @@ def _assess_snapshot(snapshot, case, body, inputs):
         stop_required = stop_required or (count > 0 and not usage_matches) or report["termination_reason"] == "provider_rate_limited"
         score = _control_score(report, control)
         initial = report["initial_context"]
-        matched_inputs = (initial["availability_cutoff"] == value.as_of.isoformat()
-            and initial["symptom"]["evidence_id"] == value.symptom_evidence_id
-            and initial["topology"] == value.topology.model_dump(mode="json"))
         screen_recomputed = (control.expected.outcome != "proposal" or assess_dependencies(
             initial, report["turns"], report["result"].get("proposal"))["verdict"] == "candidate_supported")
+        matched_inputs, feedback_matched = _frozen_evidence_checks(value, report, evidence_limits)
         reads = report["session"]["calls_used"]
         passed = bool(protocol and event["epoch"] == control.epoch and event["input_digest"] == control.input_digest
             and event["execution_authorized"] is False and report["execution_authorized"] is False
@@ -225,15 +281,16 @@ def _assess_snapshot(snapshot, case, body, inputs):
             and report["investigation_protocol"] == "bounded-coverage-v1"
             and report["screening_policy"] == "dependency-screen-v1"
             and 1 <= count <= 4 and type(reads) is int and 0 <= reads <= evidence_limits.max_tool_calls
-            and score["control_passed"] and usage_matches and matched_inputs and screen_recomputed
+            and score["control_passed"] and usage_matches and matched_inputs and screen_recomputed and feedback_matched
             and (control.expected.outcome != "proposal" or report["candidate_screened"] is True))
         rows.append({"epoch": index + 1, "passed": passed, "score": score,
             "recorded_provider_attempts": count, "known_reported_tokens": epoch_tokens,
             "usage_complete": usage_matches, "frozen_context_matches": matched_inputs,
-            "evidence_screen_recomputed": screen_recomputed})
+            "evidence_screen_recomputed": screen_recomputed, "tool_feedback_matches_frozen": feedback_matched})
     known = (known and type(snapshot["incident_budget"]["known_reported_tokens"]) is int
         and snapshot["incident_budget"]["known_reported_tokens"] == tokens)
-    return {"passed": protocol and len(events) == len(case.controls) and known and all(row["passed"] for row in rows),
+    lifecycle = all(row["passed"] for row in rows) and _candidate_lifecycle_matches(snapshot, inputs)
+    return {"passed": protocol and known and lifecycle, "candidate_lifecycle_matches": lifecycle,
         "epochs": rows, "usage_complete": known, "recorded_provider_attempts": calls,
         "known_reported_tokens": tokens, "reported_stop_required": stop_required, "reason": "scored"}
 

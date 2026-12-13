@@ -544,6 +544,15 @@ CI rehearses the complete freeze, run and assessment path. This is a
 retrieval parity result, not graph superiority, held-out performance or
 main-study acceptance. No provider or runtime operation was involved.
 
+### December 13: M6 Symptom-First Preflight
+
+The [symptom-first campaign](M6_SYMPTOM_ACCEPTANCE.md) passed six offline
+fixed-policy cases over eight evidence windows. Changed cart evidence replaced
+the Redis candidate; unknown Redis telemetry retired it without a replacement.
+The scorer now checks tool outputs against frozen inputs and validates candidate
+retirement independently of the terminal answer. All 12 planned model trials
+remain unrun, and no live test or repair ran in this slice.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
@@ -937,7 +946,8 @@ Repeated/live acceptance, M1-M3 completion and main promotion remain open.
 | M3: fresh-evidence replanning | Frozen shadow epochs, candidate retirement, shared process-local accounting and explicit two-epoch research caps | Measured full-scope model/policy acceptance, live evidence refresh, preflight/action binding and guarded live acceptance |
 | M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and adaptive alert delivery |
 | M5: workflow persistence | Accepted for the single-host operator-reviewed scope, including physical no-replay and exact orphan cleanup | Distributed and unattended recovery are outside this acceptance |
-| M6-M8 | Planned | Final matched evaluation, transfer and distribution |
+| M6: matched evaluation | Equal-knowledge representation pilot and symptom-first diagnosis preflight complete | Matched model and physical results, held-out evaluation and final figures |
+| M7-M8 | Planned | Transfer and distribution |
 
 **M1 is not signed off; M2 is being developed in parallel.** Synthetic trace or
 model tests do not substitute for the missing live M1 controls. The original

@@ -1,0 +1,64 @@
+# M6 Symptom-First Acceptance
+
+The `diagnosis` comparison starts with a storefront symptom, not a preselected
+root, fault type or SOP. The initial trigger says which transaction step failed;
+the investigator must use the reviewed deployment topology and component reads
+to support a proposal or justify abstention. Candidate proposals are provisional
+and cannot authorize a repair.
+
+## Frozen Controls
+
+| Case | Initial symptom | First evidence window | Newer evidence window |
+| --- | --- | --- | --- |
+| Cart resource to readiness | Add to cart fails | Redis pool exhaustion; propose `redis-cart` | Redis healthy, cart connection refused; retire Redis and propose `cartservice` |
+| Checkout email leaf | Checkout fails | Email disk pressure with checkout degradation; propose `emailservice` | Not applicable |
+| Cart observation lost | Read cart fails | Redis memory exhaustion; propose `redis-cart` | Redis status unknown; retire Redis and abstain for insufficient evidence |
+| Shipping and email | Checkout fails | Two independent unhealthy dependencies; abstain for unresolved alternatives | Not applicable |
+| Unsupported cache condition | Add to cart fails | Redis configuration drift is observed but outside the diagnosis vocabulary; abstain for unknown condition | Not applicable |
+| Unrelated fault distractor | Add to cart fails | Cart dependencies are healthy, with high CPU on adservice outside the declared cart scope; abstain for unknown condition | Not applicable |
+
+The [case specification](../eval/fixtures/m6_symptom_acceptance.json) defines
+synthetic inputs and separately scored expectations. Only observations and
+declared topology enter the policy; the case names and expected decisions do
+not. The two continuation cases retain prior records while advancing the cutoff
+by five seconds. The newer data are not available at the first cutoff. The
+adservice observation is present in the replay store but not shown by the fixed
+policy, so this is a scope control, not a prompt-distractor test.
+
+## Reproduce And Interpret
+
+```bash
+python -m eval.m6_symptom_acceptance \
+  --output output/research-notes/m6-symptom-preflight-001
+```
+
+Use a new private path on every run. The command prepares the
+[campaign](SHADOW_CAMPAIGNS.md), archives fixed-policy transcripts, scores an
+empty model-report map and writes `summary.json`. It does not instantiate a
+provider or interact with Docker. The input digests are reproducible on the
+same fixtures and source. The full campaign digest also covers the retained
+preflight artifacts and need not be identical across acquisitions.
+
+The [December 13 preflight](../eval/results/verified/20261213/m6_symptom_acceptance_v1.json)
+passed all six deterministic cases and all eight epoch controls. Candidate
+history matched the frozen evidence in every case. The 12 model trial slots
+(two repeats per case) are all **not run**. The manifest's proposed ceiling of
+64 calls is the sum of four per epoch, not authorization or measured usage.
+No live fault, model decision, or executed repair was measured.
+
+The scorer reloads the frozen observations to compare the initial symptom and
+replay recorded tool responses. It rejects invented readings even when they
+would still support the expected candidate. It also rejects a current candidate
+from an earlier epoch, even when both reported terminal decisions are correct.
+These are local consistency checks, not independent proof of provider origin.
+
+## Remaining Acceptance
+
+This is a transparent, prospectively specified synthetic set on the same
+declared Boutique topology. It is not an independently blinded or held-out
+study. Freeze a matched model comparison and its dispatch allowance separately;
+record every failed and missing slot, and compare diagnostic outcome, abstention,
+reads, reported tokens and latency on the same inputs and limits. Then obtain
+symptom-first observations from independently reviewed physical cases before
+claiming performance on unseen incidents. Report live recovery separately from
+diagnosis and from the equal-knowledge representation pilot.
