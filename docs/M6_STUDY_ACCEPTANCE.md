@@ -6,7 +6,7 @@ provider stops and unrun slots. Do not promote a pilot to a main-study result.
 
 | Gate | Evidence now | Closure evidence still needed |
 | --- | --- | --- |
-| `representation` | [Equal-knowledge retrieval pilot](M6_REPRESENTATION_PILOT.md): parity on 44 pairs | Matched queries on real Neo4j and the relational reference; independently reviewed snapshots, query semantics and scale controls |
+| `representation` | [Equal-knowledge retrieval pilots](M6_REPRESENTATION_PILOT.md): parity on 44 pairs both locally in memory and with the running Neo4j database | Independently reviewed snapshot changes and query semantics; deployment scale stays separate |
 | `diagnosis` | [Frozen symptom-first suite](M6_SYMPTOM_ACCEPTANCE.md): six fixed-policy cases, eight epochs; complete paired-run rehearsal uses mocked replies | Fresh Groq reports with known usage or recorded failure; independently reviewed physical cases for a claim about unseen incidents |
 | `selection` and `context` | [V3 controls](EVALUATION_PROTOCOL.md#candidate-selection-v3) compare candidate admissibility and local prompt size | Same approved candidate set and evidence across policies; real model decisions and usage; physical outcomes only where action choice is compared |
 | `verification` | [Controlled payment trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json): healthy scoped sample, then checkout timeout, so recovery was not verified. Offline paired replay is available. | Apply both verdict rules to the same retained observations across the frozen physical trials; report inconclusive observations separately |
@@ -48,6 +48,42 @@ SOP is not an evaluation of model selection.
    The reviewer checks matching source/workload, first accepted diagnosis,
    component/checkout disagreement, whether dispatch occurred, and confirmed
    versus censored recovery. Do not use guardian cleanup as the policy outcome.
+
+The reviewer can furnish a plan containing `case_key_digest`, `environment_digest`,
+`workload_digest`, `source_revision`, `case_ids` (distinct random 32-character
+hexadecimal values), `seed`, `repetitions`, `detection_deadline_s` and
+`recovery_observation_s`. Do not put the case key, target identities or expected
+answers into that file. Freeze the order and public scope separately:
+
+```bash
+python -m eval.m6_physical_protocol --review-plan PRIVATE_REVIEW_PLAN.json \
+  --output output/research-notes/NEW_PHYSICAL_PROTOCOL.json
+```
+
+The tool counterbalances first policy across repeats and rejects extra input
+fields. It does not attest reviewer independence or grant any effect or API
+permission. Before the schedule is used, the study owner must verify the
+environment and workload digests and separately approve each physical scope.
+
+After acquisition, `eval.m6_physical_assessment --protocol FROZEN.json
+--receipts REVIEWED_RECEIPTS.json --output NEW_ASSESSMENT.json` joins the reviewed
+receipts back to those slots. It binds the environment, workload, source and
+case-key hashes; retains setup failures, missed detections and missing slots;
+and reports observed versus censored time from independent onset. Temporary
+mitigation and guardian-assisted restoration are not counted as recovery.
+
+### No-Fault Baseline
+
+```bash
+python -m eval.m6_healthy_soak --seconds 120 --output output/research-notes/NEW_NO_FAULT_PILOT
+```
+
+The [December 13 pilot](../eval/results/verified/20261213/m6_no_fault_pilot_v1.json)
+observed 23 distinct collector cycles across 120.159 seconds, with both private
+checkout canaries successful and zero telemetry incidents created. It requires
+an already-running observe-only collector; it does not modify configuration.
+An interrupted or nonadvancing collector cannot pass. This is a sampled local
+baseline, not a production false-alert-rate estimate or independent fault trial.
 
 ### Compare The Recovery Rules
 

@@ -59,7 +59,26 @@ Neo4j connection, Docker operation or repair was needed.
 The result establishes parity for the shared policy on these fixtures. It
 does not show that graph storage improves accuracy or speed, and it says
 nothing about planner behavior, actual blast, application recovery or runtime
-scale. The next representation experiment should verify production Neo4j
-against the relational reference under matched snapshot updates, independently
-reviewed unseen cases and declared scale/workloads. Freeze that protocol
-separately; do not promote this public development set into a held-out study.
+scale. Do not promote this public development set into a held-out study.
+
+## Read-Only Neo4j Follow-Up
+
+The [December 13 Neo4j run](../eval/results/verified/20261213/m6_neo4j_representation_v1.json)
+repeated the same 44 pairs against the running Neo4j 5.18.1 database and the
+SQLite reference. Before any trial, it matched service names, declared edges,
+trigger/risk metadata, applicability and fallback relations against the frozen
+fixture. It checked the same projection again after the trials. All 44 pairs
+agreed exactly; neither arm had a failure or a missing slot. No Cypher write,
+model call, or live health status was used. The synthetic observations and
+decision policy were shared; only the retrieval backend changed.
+
+```bash
+python -m eval.m6_neo4j_representation --seed 613 --repetitions 2 \
+  --output output/research-notes/NEW_NEO4J_REPRESENTATION_RUN
+```
+
+The Cypher arm runs the comparison's reachability and catalog queries, not
+the entire production RCA flow. Query timings include local Bolt overhead on
+one arm and an in-process connection on the other; no speed claim follows.
+This leaves matched updates and independently reviewed cases open. The larger
+deployment and scaling study is tracked under M7.

@@ -559,6 +559,12 @@ receipts, tests global provider-stop behavior and generates a paired figure from
 sanitized metrics. The [study checklist](M6_STUDY_ACCEPTANCE.md) separates this
 instrumentation from real model and physical results.
 
+The [read-only Neo4j follow-up](M6_REPRESENTATION_PILOT.md#read-only-neo4j-follow-up)
+matched SQLite and the expected output on all 44 pairs, using synthetic health
+states against an equal live catalog projection. A [no-fault pilot](M6_STUDY_ACCEPTANCE.md#no-fault-baseline)
+observed 23 collector cycles in 120 seconds with both checkout canaries passing
+and zero telemetry incidents. Neither result establishes unseen-fault recovery.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
