@@ -101,3 +101,28 @@ with snapshot hashes, plus descriptive paired differences. The mock transport
 rehearsal is labeled as such. These are six synthetic scenarios, not twelve
 independent incidents. See [M6 study acceptance](M6_STUDY_ACCEPTANCE.md) for
 the independent physical and paper evidence still required.
+
+## First Real Groq Acquisition
+
+The [December 13 matched result](../eval/results/verified/20261213/m6_groq_diagnosis_v1.json)
+used the frozen `openai/gpt-oss-120b` configuration on commit `dec6335`.
+The fixed policy passed **12/12** planned trials; Groq passed **8/12**. Both
+repetitions succeeded on relocalization, email-service localization, missing
+Redis telemetry and two independent faults. The other outcomes were:
+
+- With `CONFIG_DRIFT` observed and with all in-scope components healthy, Groq
+  repeatedly returned `insufficient_evidence` instead of `unknown_condition`.
+  The validator rejected those decisions. These were not correct abstentions.
+- The second unsupported-cache trial stopped on a provider error without known
+  usage. The last unrelated-fault trial was not run. No retry filled that slot.
+
+All 37 dispatch receipts reconciled; 36 replies reported 130,955 tokens in
+total. The 37th attempt's usage is unknown. Eight pairs passed both arms, three
+passed only the fixed arm (including the provider error), and one was incomplete.
+The acceptance gate did not pass. The result supports neither superiority nor a
+claim about unseen physical incidents. The six cases, not their 12 repetitions,
+describe the scope of this development comparison.
+
+The local figure manifest and raw receipts derive from the closed acquisition.
+Use the archived preflight and Git revision `1c0ed15` when reopening them for
+audit; later diagnosis changes intentionally fail the old source-binding check.

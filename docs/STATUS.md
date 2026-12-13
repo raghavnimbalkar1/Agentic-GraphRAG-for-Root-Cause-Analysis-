@@ -565,6 +565,15 @@ states against an equal live catalog projection. A [no-fault pilot](M6_STUDY_ACC
 observed 23 collector cycles in 120 seconds with both checkout canaries passing
 and zero telemetry incidents. Neither result establishes unseen-fault recovery.
 
+### December 13: M6 Matched Groq Result
+
+The [frozen synthetic comparison](M6_SYMPTOM_ACCEPTANCE.md#first-real-groq-acquisition)
+finished with 8/12 Groq passes against 12/12 fixed-policy passes. Two cases
+misclassified a fully observed scope as insufficient evidence, one attempt ended
+without known provider usage, and the final model slot was not run. The audit
+reconciled 37 attempts and 130,955 known tokens. This is a negative result for
+model advantage on these controls, not a physical recovery comparison.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
