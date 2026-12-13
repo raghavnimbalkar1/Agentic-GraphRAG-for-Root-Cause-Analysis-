@@ -1,0 +1,81 @@
+# M6 Study Acceptance
+
+M6 closes when the planned evidence and figures are reproducible, not when
+the model beats a baseline. Preserve valid negative findings, invalid setups,
+provider stops and unrun slots. Do not promote a pilot to a main-study result.
+
+| Gate | Evidence now | Closure evidence still needed |
+| --- | --- | --- |
+| `representation` | [Equal-knowledge retrieval pilot](M6_REPRESENTATION_PILOT.md): parity on 44 pairs | Matched queries on real Neo4j and the relational reference; independently reviewed snapshots, query semantics and scale controls |
+| `diagnosis` | [Frozen symptom-first suite](M6_SYMPTOM_ACCEPTANCE.md): six fixed-policy cases, eight epochs; complete paired-run rehearsal uses mocked replies | Fresh Groq reports with known usage or recorded failure; independently reviewed physical cases for a claim about unseen incidents |
+| `selection` and `context` | [V3 controls](EVALUATION_PROTOCOL.md#candidate-selection-v3) compare candidate admissibility and local prompt size | Same approved candidate set and evidence across policies; real model decisions and usage; physical outcomes only where action choice is compared |
+| `verification` | [Controlled payment trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json): healthy scoped sample, then checkout timeout, so recovery was not verified. Offline paired replay is available. | Apply both verdict rules to the same retained observations across the frozen physical trials; report inconclusive observations separately |
+| `impact` | Structural reference and [recovery ledger](M5_DEVELOPMENT_EVIDENCE.md) exist | Independently reviewed dependent sets plus transaction/workload-level impact, reported as different endpoints |
+| `recovery` and `safety` | [Single-host M5 acceptance](CONTROLLED_WORKFLOW.md) guards approved effects and records failure and cleanup | Freeze and collect matched, independently evaluated runs, negative controls, setup failures, censored times, recurrence and effect counts |
+| `transfer` | Topology-only reference; no second live application represented here | Use held-out changes within M6; independently deployed second system and measured scaling belong to M7 |
+
+## Next Physical Gate
+
+Before collecting physical outcomes, record the deployed image digests, registry
+and topology, procedure catalog, probe configuration, workload and measurement
+window. Start from a clean observe-only baseline. A second reviewer should freeze
+and retain the case key privately, including target/mechanism and eligibility;
+the diagnostic policy receives the transaction symptom and observations only.
+Use identical resets and sampling under both policies. Start with a bounded
+instrumentation pilot, not the full experiment. Freeze the main sample size after
+the pilot using coverage, achievable precision and the approved resource budget.
+
+Use supported fault families plus no-fault, unsupported, transient/recovered
+and simultaneous/ambiguous controls. Predeclare perturbation bounds, target
+ownership, independent cleanup and abort criteria for each approved case. A
+fault controller cannot announce the selected root to the diagnostic process.
+Automatic detection, not a supplied root alert, is required for an end-to-end
+diagnosis claim. Keep the 30-second execution-evidence limit unchanged. An
+operator-approved action is not unattended remediation; manually selecting its
+SOP is not an evaluation of model selection.
+
+### Reviewer Handoff
+
+1. Freeze a private case sheet with random opaque slot IDs, arm order, schedule,
+   eligible windows, detector/verification deadlines and predeclared exclusions.
+   The independent reviewer holds the answer key and publishes only its digest
+   before execution. Fix the endpoint definitions before revealing assignments.
+2. For each run, retain baseline readiness and checkout evidence, the independent
+   fault/runtime receipt, first eligible symptom observation, and operator actions.
+   Run records sent to the investigator omit assignment, fault metadata and
+   the answer key. Always record failed setup, missed symptom and aborted cleanup.
+3. Close the acquisition ledger before joining the private key to predictions.
+   The reviewer checks matching source/workload, first accepted diagnosis,
+   component/checkout disagreement, whether dispatch occurred, and confirmed
+   versus censored recovery. Do not use guardian cleanup as the policy outcome.
+
+### Compare The Recovery Rules
+
+```bash
+python -m eval.m6_verification_replay --recovery-report PRIVATE_RECOVERY_REPORT.json \
+  --output output/research-notes/NEW_VERIFICATION_COMPARISON.json
+```
+
+This replay accepts the full `recovery-window-v1` report, not the public
+high-level receipts. It uses the first fresh, complete, healthy settling
+round for the component-only comparator and checks support for the recorded
+transaction-aware success using the retained four checkouts, soak and final
+health snapshot. An observed failed transaction after component readiness is a
+paired disagreement. An unknown or interrupted transaction is not a witnessed
+failure. This comparison doesn't attest where the samples came from or estimate
+a physical false-recovery rate. Offline controls exercise initial and recurrent
+checkout failure, unknown evidence and missing success evidence.
+
+## Minimum Publication Bundle
+
+- Frozen protocol, per-arm schedule and denominator, and the independent review record.
+- Per-trial source hashes, collected evidence IDs, policy decisions, call usage,
+  operation and cleanup receipts; distinct timestamps for detection and recovery.
+- A worked incident trace before/during/after the action, matched outcomes and
+  descriptive differences, plus a failure and censoring table.
+- Figure manifests linking each plotted value to its sanitized source record.
+  Uncertainty must respect scenario reuse. Small pilot counts are descriptive;
+  do not claim significance or convert missing observations to zero.
+
+This checklist applies to the [journal study](JOURNAL_STUDY_PLAN.md). Neither an
+offline all-pass result nor one additional live rehearsal closes M6.

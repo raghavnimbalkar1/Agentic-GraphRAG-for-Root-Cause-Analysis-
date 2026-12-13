@@ -536,7 +536,9 @@ The [symptom-first preflight](M6_SYMPTOM_ACCEPTANCE.md) freezes six synthetic
 diagnosis cases, including later evidence that changes the candidate and later
 evidence that forces abstention. Eight fixed-policy epoch controls passed.
 The planned model repetitions and physical hold-out are still open. These
-results do not replace the matched `diagnosis` comparison below.
+results do not replace the matched `diagnosis` comparison below. The
+[M6 study acceptance checklist](M6_STUDY_ACCEPTANCE.md) tracks each remaining
+validation, including the now-rehearsed paired runner and publication ledger.
 
 | Comparison ID | Arms and controlled information | Question |
 | --- | --- | --- |

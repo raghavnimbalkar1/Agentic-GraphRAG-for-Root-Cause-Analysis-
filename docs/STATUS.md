@@ -553,6 +553,12 @@ The scorer now checks tool outputs against frozen inputs and validates candidate
 retirement independently of the terminal answer. All 12 planned model trials
 remain unrun, and no live test or repair ran in this slice.
 
+The [paired diagnosis runner](M6_SYMPTOM_ACCEPTANCE.md#matched-diagnosis-runner)
+now rehearses all trial slots with a mocked provider, audits exclusive call
+receipts, tests global provider-stop behavior and generates a paired figure from
+sanitized metrics. The [study checklist](M6_STUDY_ACCEPTANCE.md) separates this
+instrumentation from real model and physical results.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -62,3 +62,36 @@ reads, reported tokens and latency on the same inputs and limits. Then obtain
 symptom-first observations from independently reviewed physical cases before
 claiming performance on unseen incidents. Report live recovery separately from
 diagnosis and from the equal-knowledge representation pilot.
+
+## Matched Diagnosis Runner
+
+```bash
+campaign=output/research-notes/m6-symptom-preflight-001/campaign
+manifest=output/research-notes/m6-symptom-preflight-001/matched-study.json
+python -m eval.m6_matched_diagnosis freeze --campaign "$campaign" --manifest "$manifest"
+
+# Run only after separately approving the exact frozen study and call allowance.
+python -m eval.m6_matched_diagnosis run --campaign "$campaign" --manifest "$manifest" \
+  --approve-digest APPROVED_STUDY_DIGEST --output output/research-notes/m6-diagnosis-001
+
+python -m eval.m6_diagnosis_report \
+  --comparison output/research-notes/m6-diagnosis-001/comparison.json \
+  --output output/research-notes/m6-diagnosis-figures-001 --plot
+```
+
+The fixed and Groq policies receive the same frozen observations, tools,
+controller and per-epoch limits; arm order reverses between repeats. Native
+output schema, provider throttling and network latency are specific to the model
+arm and are not presented as part of a pure inference comparison. The fixed
+arm has no provider usage. The runner refuses a changed study, a reused local
+study claim, or input with logs, traces or retained live observations. It
+records dispatch before invoking the SDK, uses no cache or retries, and stops
+later provider dispatch on unknown usage or a provider limit. Subsequent fixed
+slots still run. Raw responses and prompts stay in the private output directory.
+
+`comparison.json` preserves recorded, failed and missing arms. The figure
+manifest contains each epoch outcome, read count, wall time and known usage
+with snapshot hashes, plus descriptive paired differences. The mock transport
+rehearsal is labeled as such. These are six synthetic scenarios, not twelve
+independent incidents. See [M6 study acceptance](M6_STUDY_ACCEPTANCE.md) for
+the independent physical and paper evidence still required.

@@ -12,6 +12,7 @@ import pytest
 from agent.tools import recovery_verifier as module
 from agent.tools.bound_executor import execute_bound_procedure
 from core.health import Observation
+from eval.m6_verification_replay import compare
 from tests.test_bound_execution import factory as factory, issue
 
 CONTEXT = module._context
@@ -251,6 +252,29 @@ def test_failed_checkout_blocks_component_only_recovery(prepared, at_call, expec
     assert result["reason"] == "recovery_transaction_failed"
     assert len(result["transactions"]) == at_call
     assert not case.grant.snapshot()["recovery_verified"]
+    replay = compare(result)
+    assert replay["component_only_would_confirm"] and not replay["sampled_window_verified"]
+    assert replay["observed_transaction_failed_after_component_readiness"]
+    assert not replay["physical_false_recovery_rate_measured"]
+
+
+def test_recovery_replay_accepts_normal_record_and_rejects_unwitnessed_success(prepared):
+    result = verify(prepared())
+    replay = compare(result)
+    assert replay["component_only_would_confirm"] and replay["sampled_window_verified"]
+    assert not replay["observed_transaction_failed_after_component_readiness"]
+    del result["transactions"][-1]
+    with pytest.raises(ValueError, match="lacks matched supporting"):
+        compare(result)
+
+
+def test_unknown_transaction_never_counts_as_a_demonstrated_failure(prepared):
+    case = prepared()
+    case.canary.side_effect = lambda _: application(unknown=True)
+    replay = compare(verify(case))
+    assert replay["component_only_would_confirm"] and not replay["sampled_window_verified"]
+    assert replay["transaction_outcomes"] == ["unknown"]
+    assert not replay["observed_transaction_failed_after_component_readiness"]
 
 
 @pytest.mark.parametrize("problem", ["unknown", "cleanup", "missing_marker", "extra_field", "empty", "nan", "wrong_order"])
