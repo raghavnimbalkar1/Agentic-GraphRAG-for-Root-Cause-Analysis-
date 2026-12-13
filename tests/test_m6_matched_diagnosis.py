@@ -6,6 +6,7 @@ import pytest
 
 from agent.shadow import DriverReply
 from agent.shadow_protocol import ProviderFailure
+from eval.m6_diagnosis_audit import audit
 from eval.m6_diagnosis_report import ledger
 from eval.m6_matched_diagnosis import _run, freeze
 from eval.m6_symptom_acceptance import prepare
@@ -53,6 +54,21 @@ def test_paired_mock_rehearsal_alternates_order_and_reconciles_receipts(frozen, 
         "pairs_with_measurements": 12, "median_groq_minus_fixed": 0.0}
     assert summary["groq_trials_without_complete_usage"] == 0
     assert all("prompt_json" not in json.dumps(row) for row in summary["rows"])
+    checked = audit(campaign, envelope, output)
+    assert checked["recorded_model_trials"] == checked["passed_model_trials"] == 12
+    assert checked["model_source"] == "mock" and checked["new_provider_calls"] == 0
+
+
+def test_audit_rejects_a_changed_provider_receipt(frozen, tmp_path):
+    campaign, envelope = frozen
+    output = tmp_path / "changed"
+    _run(campaign, envelope, output, approve_digest=envelope["sha256"], driver_factory=ModelPolicy, mock=True)
+    receipt = sorted((output / "calls").glob("*.settled.json"))[0]
+    body = _read_json(receipt)
+    body["usage"]["total_tokens"] += 1
+    receipt.write_text(json.dumps(body))
+    with pytest.raises(ValueError, match="reconcile dispatches"):
+        audit(campaign, envelope, output)
 
 
 @pytest.mark.parametrize("behavior,reason", [("limited", "provider_rate_limited"), ("unknown", "usage_unknown")])
@@ -76,6 +92,9 @@ def test_provider_stop_blocks_all_later_calls_and_keeps_pair_denominator(frozen,
     summary = ledger(result)
     assert summary["groq_trials_without_complete_usage"] == 12
     assert summary["completed_pair_descriptive_differences"]["wall_seconds"]["median_groq_minus_fixed"] is None
+    audited = audit(campaign, envelope, tmp_path / "stopped")
+    assert audited["pair_counts"]["incomplete"] == 12 and audited["provider_attempts"] == 1
+    assert audited["receipts_reconciled"] and not audited["all_planned_usage_complete"]
 
 
 def test_provider_preflight_failure_retires_claim_without_dispatch(tmp_path):

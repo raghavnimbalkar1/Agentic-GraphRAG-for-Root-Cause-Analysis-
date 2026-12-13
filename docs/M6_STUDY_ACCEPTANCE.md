@@ -25,6 +25,21 @@ Use identical resets and sampling under both policies. Start with a bounded
 instrumentation pilot, not the full experiment. Freeze the main sample size after
 the pilot using coverage, achievable precision and the approved resource budget.
 
+Capture the reviewed local runtime projection before requesting a physical trial:
+
+```bash
+python -m eval.m6_environment --workload-settings-id boutique-local-observed \
+  --output output/research-notes/NEW_ENVIRONMENT_CAPTURE.json
+```
+
+The capture checks ownership, image identity, resource limits, graph and procedure
+catalog digests, and allowlisted load-generator settings. It emits no credentials
+or general container environment. It does not attest the workload independently
+or grant trial authority. The December 13 checkout symptom observation passed,
+but the active collector had component evidence retention disabled. Enable
+`--observe-only --record-evidence` and verify both evidence sources before any
+new reviewed physical run; do not change the automatic-delivery state.
+
 Use supported fault families plus no-fault, unsupported, transient/recovered
 and simultaneous/ambiguous controls. Predeclare perturbation bounds, target
 ownership, independent cleanup and abort criteria for each approved case. A

@@ -79,6 +79,12 @@ python -m eval.m6_diagnosis_report \
   --output output/research-notes/m6-diagnosis-figures-001 --plot
 ```
 
+After closure, `python -m eval.m6_diagnosis_audit` independently reopens the
+local acquisition files, verifies the frozen schedule and model snapshots,
+recomputes the acceptance score and reconciles each dispatch to its settlement.
+Run it with `--campaign`, `--manifest`, `--run` and `--output`. This is a local
+audit, not independent attestation from the provider.
+
 The fixed and Groq policies receive the same frozen observations, tools,
 controller and per-epoch limits; arm order reverses between repeats. Native
 output schema, provider throttling and network latency are specific to the model

@@ -4,9 +4,11 @@
 
 This is a **bounded, model-assisted autonomous remediation workflow**, not a
 chatbot and not a general-purpose autonomous SRE. The sense/decide/act/verify loop
-is real. Initial root selection is a deterministic graph heuristic, and most
-faults expose only one applicable SOP. The incremental benefit of the LLM over a
-good deterministic policy is a research question that has not yet been answered.
+is real. In the legacy webhook flow, initial root selection is deterministic
+and most faults expose one applicable SOP. The separate [controlled workflow](CONTROLLED_WORKFLOW.md)
+can instead start with a failed transaction, use a bounded model investigation,
+recheck fresh evidence and hand off one operator-approved procedure. These are
+different paths. Neither establishes an LLM advantage over the fixed policy.
 
 Using curated tools does not make a system fake. It limits its authority. But a
 model choosing a single obvious tool is weak evidence of adaptive reasoning.
@@ -58,20 +60,22 @@ covered by that demonstration. See the [identified evidence](../eval/results/ver
 1. **Root-local alerts weaken the multihop demonstration.** The collector uses
    graph-independent roots to suppress cascaded alerts. Live repairs therefore
    show zero-hop root selection. Multihop fixture results are a different study.
-2. **The active repair model does not choose diagnostic probes.** It receives a
-   preselected root and a short SOP list. A separate shadow loop now selects
+2. **The legacy repair model does not choose diagnostic probes.** It receives a
+   preselected root and a short SOP list. A separate investigation loop selects
    retained-evidence reads. The initial three-case model pilot failed; a later
    structured batch accepted Redis/unknown controls and a separate retuned
    payment trial passed. These synthetic development checks span revisions,
    not a final matched result or evidence of model benefit. The same-tool fixed
    policy already solves the controls. A dependency screen defers unsupported
    candidates and permits bounded correction without authorizing a repair.
-   A screened hypothesis is not an established causal root, and this loop stays
-   disconnected from the active repair workflow. See
+   A screened hypothesis is not an established causal root. The controlled
+   handoff exists but is not the unattended worker path. See
    [shadow evidence](SHADOW_INVESTIGATION.md#structured-development-trials-2026-10-23).
-3. **Changed conditions are stopped, not re-diagnosed.** Retrieval retains the
-   original root condition and Q1 is skipped on later attempts. Preflight safely
-   blocks stale execution, but the next rationale can still repeat stale context.
+3. **Changed conditions require a new evidence window.** Legacy retrieval can
+   retain the original root condition and skip Q1 on later attempts. In the
+   shadow replanner, newer evidence retires the earlier candidate, even when
+   there is no replacement. The controlled workflow can refuse changed or stale
+   evidence; it does not run unattended replanning and repair.
 4. **Some repairs are temporary or injection-specific.** CPU capping leaves the
    busy-loop running; disk cleanup knows one filename; runtime Redis repairs do
    not necessarily survive restart. Containment is not durable cause removal.
@@ -84,9 +88,10 @@ covered by that demonstration. See the [identified evidence](../eval/results/ver
 
 The new [procedure contracts](PROCEDURE_CONTRACTS.md) make effects, code versions,
 identity/condition binding and permissions explicit in a read-only preflight.
-They do not yet connect the adaptive investigator to execution or change every
-legacy repair. A preflight-eligible intent is not an authorized action, a causal
-root or verified recovery.
+They help bind the controlled handoff but do not change every legacy repair.
+A preflight-eligible intent is not an authorized action, a causal root or
+verified recovery. The [M6 study checklist](M6_STUDY_ACCEPTANCE.md) distinguishes
+pilot evidence from the independent physical and matched model comparisons.
 
 ## Next Implementation Priorities
 
