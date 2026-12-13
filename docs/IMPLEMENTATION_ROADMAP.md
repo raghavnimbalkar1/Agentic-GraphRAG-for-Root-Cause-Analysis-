@@ -526,6 +526,12 @@ index the development records, retain failures and the pre-fault stop, and
 separate acceptance endpoints. This is instrumentation rehearsal, not a
 protocol freeze for the main study.
 
+The [first representation pilot](M6_REPRESENTATION_PILOT.md) now freezes an
+equal-knowledge graph and relational comparison on public development cases.
+It assesses the full schedule and preserves failed or missing slots. The
+pilot found retrieval parity; production Neo4j, held-out cases and the main
+study are not covered by that result.
+
 | Comparison ID | Arms and controlled information | Question |
 | --- | --- | --- |
 | `diagnosis` | Deterministic graph/evidence policy vs model investigation, with the same initial evidence, tools and budgets | Does adaptive investigation help identify supported causes? |

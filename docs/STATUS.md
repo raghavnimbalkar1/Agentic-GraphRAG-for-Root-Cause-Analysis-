@@ -534,6 +534,16 @@ were healthy afterward. No Groq call or automatic delivery ran. M5 is accepted
 within the documented single-host scope; the main study and unattended
 adaptive repair are not accepted by these results.
 
+### December 13: M6 Equal-Knowledge Retrieval Pilot
+
+The [offline representation pilot](M6_REPRESENTATION_PILOT.md) froze
+22 development cases, two repetitions and two representations. The same
+topology, applicability and fallback facts reached both arms. Both matched
+the reviewed answer on all 44 pairs, with zero failed or missing slots.
+CI rehearses the complete freeze, run and assessment path. This is a
+retrieval parity result, not graph superiority, held-out performance or
+main-study acceptance. No provider or runtime operation was involved.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -101,6 +101,13 @@ Filtering cannot guarantee constant cost if the valid candidate set/history grow
 
 This figure comes from the identified zero-call record, not provider token usage.
 
+## Equal-Knowledge Representation Pilot
+
+The [M6 representation pilot](M6_REPRESENTATION_PILOT.md) holds both
+dependency and SOP facts constant and varies the local retrieval backend.
+It is separate from Localization V3's knowledge treatments and from runtime
+Neo4j, model-selection and recovery comparisons.
+
 ## Physical Executor Acceptance
 
 The live executor harness requires a fresh observe-only collector and a complete
