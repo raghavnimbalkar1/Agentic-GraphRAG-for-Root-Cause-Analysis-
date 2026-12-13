@@ -19,7 +19,7 @@ from agent.shadow_context import (COMPACT_INSTRUCTIONS, CURRENT_EVIDENCE_LAYOUT,
                                   STRING_INSTRUCTIONS, TABLE_INSTRUCTIONS, compact_schema, current_feedback,
                                   observation_index, pack_interned, pack_tabular, pack_temporal, pack_view,
                                   temporal_observation_index)
-from agent.shadow_protocol import (CANDIDATE_RULES, COVERAGE_SYSTEM, CURRENT_SYSTEM, DIAGNOSIS_CONTRACT, INVESTIGATION_PROTOCOLS, PLANNING,
+from agent.shadow_protocol import (ABSTENTION_GUIDANCE, CANDIDATE_RULES, COVERAGE_SYSTEM, CURRENT_SYSTEM, DIAGNOSIS_CONTRACT, INVESTIGATION_PROTOCOLS, PLANNING,
                                    REPLANNING_SYSTEM, TEMPORAL_SYSTEM, ProviderFailure)
 from core.diagnostics import METRICS
 from core.llm_usage import Usage
@@ -113,9 +113,7 @@ def decision_schema(*, tools=None, screening="provisional"):
             "Independent unresolved service IDs; healthy dependencies and same-chain symptoms "
             "are not alternatives. If genuine, use action=abstain, reason=unresolved_alternatives; "
             "never hide them. [] if none.")
-        schema["$defs"]["AbstainDecision"]["properties"]["reason"]["description"] = (
-            "Use unresolved_alternatives for independent competing explanations: this abstain "
-            "action, not a proposal's list of alternatives, is the terminal decision.")
+        schema["$defs"]["AbstainDecision"]["properties"]["reason"]["description"] = ABSTENTION_GUIDANCE
     from agent.investigation import TOOL_NAMES
 
     schema["$defs"]["ToolRequest"]["properties"]["tool"]["enum"] = list(TOOL_NAMES if tools is None else tools)
@@ -569,6 +567,9 @@ class ShadowRunner:
             if self.investigation_protocol == "bounded-coverage-v1" and decision["reason"] != "provider_unavailable":
                 review = assess_abstention(self.context, state["turns"], decision["reason"])
                 if not review["supported"]:
+                    progress = assess_dependencies(self.context, state["turns"])
+                    review["scope_readings"] = {key: progress[key] for key in (
+                        "coverage_complete", "missing_services", "uncertain_services", "unsupported_services")}
                     updates = {"decision": None, "turns": [*state["turns"], {"decision": decision,
                         "outcome": "abstention_deferred", "abstention_review": review}]}
                     if self._remaining_decisions(state) <= 0:

@@ -69,3 +69,19 @@ def test_repreparation_keeps_input_digests_and_cannot_overwrite(frozen, tmp_path
     prepare(other)
     _, copy = check_campaign(other / "campaign")
     assert {case.case_id: case.controls for case in copy.cases} == {key: case.controls for key, case in original.items()}
+
+
+def test_focused_development_freeze_keeps_same_inputs_and_one_repeat(frozen, tmp_path):
+    _, _, original = frozen
+    names = ("unrelated-fault-distractor", "cart-observation-lost", "unsupported-cache-condition")
+    output = tmp_path / "regression"
+    result = prepare(output, case_ids=names)
+    body, plan = check_campaign(output / "campaign")
+    assert plan.repetitions == 1 and len(body["schedule"]) == 3
+    assert result["proposed_call_ceiling"] == 16 and result["new_model_calls"] == 0
+    assert {case.case_id for case in plan.cases} == set(names)
+    assert all(case.controls == original[case.case_id].controls and case.cohort == "development" for case in plan.cases)
+    for invalid in (("nonsense",), (names[0], names[0])):
+        with pytest.raises(ValueError, match="known symptom cases"):
+            prepare(tmp_path / "invalid", case_ids=invalid)
+        assert not (tmp_path / "invalid").exists()

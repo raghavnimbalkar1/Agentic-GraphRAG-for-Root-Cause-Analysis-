@@ -574,6 +574,12 @@ without known provider usage, and the final model slot was not run. The audit
 reconciled 37 attempts and 130,955 known tokens. This is a negative result for
 model advantage on these controls, not a physical recovery comparison.
 
+On December 14 the abstention contract and rejection feedback were clarified
+without changing the evidence validator or historical scores. The same
+six fixed-policy cases passed offline; a three-case Groq regression is frozen
+but has not been run. The physical study still needs a reviewed case key and
+the observe-only collector's component evidence retention enabled.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

@@ -50,10 +50,16 @@ def _epoch(case_index, epoch, failed_step, statuses, previous):
                         records=tuple(sorted(records, key=lambda row: row.payload["evidence_id"])))
 
 
-def prepare(output: Path):
+def prepare(output: Path, *, case_ids=()):
     matrix = _read_json(FIXTURE)
+    selected = set(case_ids)
+    known = {case["case_id"] for case in matrix["cases"]}
+    if selected - known or len(selected) != len(case_ids):
+        raise ValueError("Select distinct, known symptom cases")
     cases, bundles = [], []
     for serial, case in enumerate(matrix["cases"]):
+        if selected and case["case_id"] not in selected:
+            continue
         paths, controls = [], []
         previous = None
         for index, fixture in enumerate(case["epochs"], 1):
@@ -64,8 +70,9 @@ def prepare(output: Path):
             bundles.append((paths[-1], value))
             controls.append(control)
             previous = value
-        cases.append(CampaignCase(case_id=case["case_id"], cohort="prospective", inputs=tuple(paths), controls=tuple(controls)))
-    plan = CampaignPlan(repetitions=matrix["repetitions"], cases=tuple(cases))
+        cases.append(CampaignCase(case_id=case["case_id"], cohort="development" if selected else "prospective",
+                                  inputs=tuple(paths), controls=tuple(controls)))
+    plan = CampaignPlan(repetitions=1 if selected else matrix["repetitions"], cases=tuple(cases))
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
     for path, value in bundles:
         save_inputs(path, value)
@@ -88,8 +95,9 @@ def prepare(output: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New private directory; refuses to overwrite")
+    parser.add_argument("--case", action="append", default=[], help="Known development case; selecting cases uses one repeat")
     args = parser.parse_args()
-    result = prepare(args.output)
+    result = prepare(args.output, case_ids=args.case)
     print(json.dumps(result, sort_keys=True))
     return 0 if result["fixed_preflights_passed"] else 2
 

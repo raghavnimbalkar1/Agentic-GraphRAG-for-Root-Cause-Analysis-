@@ -4,11 +4,19 @@ from copy import deepcopy
 
 DIAGNOSIS_CONTRACT = "dependency-candidate-v3"
 INVESTIGATION_PROTOCOLS = ("model-directed-v1", "bounded-coverage-v1")
+ABSTENTION_GUIDANCE = (
+    "Use insufficient_evidence for unknown, stale, conflicting, unidentified or unavailable scoped readings. "
+    "Unread scope still needs reads. Use unknown_condition when the full scope is reliably observed but all scoped "
+    "services are HEALTHY or a known status is outside the diagnosis vocabulary. "
+    "A clear reading such as CONFIG_DRIFT is not missing evidence. "
+    "Use unresolved_alternatives for independent competing observed anomalies as an abstention, "
+    "not a proposal's list of alternatives."
+)
 COVERAGE_SYSTEM = """
 bounded-coverage-v1: coverage-controller turns fill mandatory scope, charging each
 read. They choose no target. You still choose the candidate or abstain. Rejected
 proposals and ungrounded abstentions leave critiques; reconsider from evidence.
-"""
+""" + ABSTENTION_GUIDANCE
 CANDIDATE_RULES = """Propose the anomalous dependency, not the workflow anchor.
 A depends on B: if both are anomalous, A cannot explain B. Follow that chain.
 A candidate must have no reachable anomalous dependency; every other scoped

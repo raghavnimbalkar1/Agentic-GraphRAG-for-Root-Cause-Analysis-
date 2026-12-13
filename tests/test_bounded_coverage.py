@@ -136,6 +136,44 @@ def test_repeated_ungrounded_abstention_exhausts_the_same_allowance():
     assert not report["candidate_screened"]
 
 
+@pytest.mark.parametrize("observations,wrong,expected,unsupported,uncertain", [
+    ({"redis-cart": "CONFIG_DRIFT"}, "insufficient_evidence", "unknown_condition", ["redis-cart"], []),
+    ({"adservice": "HIGH_CPU"}, "insufficient_evidence", "unknown_condition", [], []),
+    ({"redis-cart": "UNKNOWN"}, "unknown_condition", "insufficient_evidence", [], ["redis-cart"]),
+])
+def test_rejected_abstention_keeps_observations_and_requires_a_new_model_reply(
+    observations, wrong, expected, unsupported, uncertain,
+):
+    from eval.shadow_controls import fixture_topology
+    from tests.test_shadow_replan import epoch
+    from tests.test_structured_shadow import ModelPolicy
+
+    anchor = epoch()
+    first = epoch(statuses=observations, edges=fixture_topology(anchor.as_of).edges, failed_step="add_cart")
+
+    class Correcting(ModelPolicy):
+        def complete(self, messages, **kwargs):
+            view = unpack_view(json.loads(messages[-1]["content"]))
+            assert "unknown_condition when the full scope is reliably observed" in messages[0]["content"]
+            if not view["turns"]:
+                return super().complete(messages, **kwargs)
+            rejected = next((turn for turn in view["turns"] if turn.get("outcome") == "abstention_deferred"), None)
+            if rejected is None:
+                return reply({"decision": {"action": "abstain", "reason": wrong}})
+            readings = rejected["abstention_review"]["scope_readings"]
+            assert readings["coverage_complete"] is (not uncertain)
+            assert readings["unsupported_services"] == unsupported and readings["uncertain_services"] == uncertain
+            assert "replacement_reason" not in rejected["abstention_review"]
+            return reply({"decision": {"action": "abstain", "reason": expected}})
+
+    run = controller(first)
+    report = run.run_epoch(first, Correcting(), approve_external=True)["report"]
+    assert report["result"]["reason"] == expected and report["termination_reason"] == "abstained"
+    assert report["turns"][-1]["decision"]["reason"] == expected
+    assert report["provider_attempts"] == 3 and report["session"]["calls_used"] == 2
+    assert not report["candidate_screened"] and run.snapshot()["current_candidate"] is None
+
+
 @pytest.mark.parametrize("after,expected", [
     ({"paymentservice": "UNKNOWN"}, "insufficient_evidence"),
     ({"paymentservice": "DOWN", "currencyservice": "DOWN"}, "unresolved_alternatives"),

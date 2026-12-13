@@ -126,3 +126,23 @@ describe the scope of this development comparison.
 The local figure manifest and raw receipts derive from the closed acquisition.
 Use the archived preflight and Git revision `1c0ed15` when reopening them for
 audit; later diagnosis changes intentionally fail the old source-binding check.
+
+### Follow-Up Regression
+
+The December 14 revision clarifies the distinction between unread or degraded
+evidence and a reliably observed scope with no supported diagnosis. The prompt
+and native schema use the same definitions. A rejected abstention includes
+coverage facts for reconsideration, but the validator neither rewrites the
+reason nor changes the acceptance rule. The original result remains unchanged.
+
+The full six-case fixed-policy preflight passed again. Three development cases
+are also frozen for a focused follow-up: both prior misclassifications and the
+genuine unknown-Redis control. They reuse the original input digests and
+contain four evidence epochs total. The 16-call ceiling is proposed only;
+no Groq result from the revised contract exists yet.
+
+```bash
+python -m eval.m6_symptom_acceptance \
+  --case unsupported-cache-condition --case unrelated-fault-distractor \
+  --case cart-observation-lost --output output/research-notes/NEW_REGRESSION
+```
