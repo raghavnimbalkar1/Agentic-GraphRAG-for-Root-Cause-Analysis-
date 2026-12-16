@@ -8,7 +8,7 @@ provider stops and unrun slots. Do not promote a pilot to a main-study result.
 | --- | --- | --- |
 | `representation` | [Equal-knowledge retrieval pilots](M6_REPRESENTATION_PILOT.md): parity on 44 pairs both locally in memory and with the running Neo4j database | Independently reviewed snapshot changes and query semantics; deployment scale stays separate |
 | `diagnosis` | [Frozen matched Groq result](M6_SYMPTOM_ACCEPTANCE.md#first-real-groq-acquisition): fixed policy 12/12, Groq 8/12, with two wrong abstentions, one provider error and one unrun slot | Keep the negative result; test any clarification on a separately frozen revision. Independently reviewed physical cases are still required for unseen-incident claims. |
-| `selection` and `context` | [V3 controls](EVALUATION_PROTOCOL.md#candidate-selection-v3) compare candidate admissibility and local prompt size | [Separate paired protocol](M6_SELECTION_PROTOCOL.md): same approved candidate set and evidence across policies, meaningful alternatives, real model decisions and usage |
+| `selection` and `context` | [Local catalog preflight](M6_SELECTION_PROTOCOL.md#local-catalog-preflight): six synthetic cases and 18 paired inputs; risk-only 5/6 and constraint-aware 6/6 | Independently reviewed choices, real model decisions and token usage on a separately approved comparison |
 | `verification` | [Controlled payment trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json): healthy scoped sample, then checkout timeout, so recovery was not verified. Offline paired replay is available. | Apply both verdict rules to the same retained observations across the frozen physical trials; report inconclusive observations separately |
 | `impact` | Structural reference and [recovery ledger](M5_DEVELOPMENT_EVIDENCE.md) exist | Independently reviewed dependent sets plus transaction/workload-level impact, reported as different endpoints |
 | `recovery` and `safety` | [Single-host M5 acceptance](CONTROLLED_WORKFLOW.md) guards approved effects and records failure and cleanup | Freeze and collect matched, independently evaluated runs, negative controls, setup failures, censored times, recurrence and effect counts |
@@ -39,6 +39,23 @@ or grant trial authority. The December 13 checkout symptom observation passed,
 but the active collector had component evidence retention disabled. Enable
 `--observe-only --record-evidence` and verify both evidence sources before any
 new reviewed physical run; do not change the automatic-delivery state.
+
+This setup was verified on December 17. A real mock-checkout observation and
+all 12 identified component records agreed with the rows read from SQLite at
+the 30-second freshness limit. The failure-capture command refused the healthy
+checkout with `latest_transaction_not_failed` and made no diagnostic bundle.
+The [sanitized record](../eval/results/verified/20261217/m6_local_readiness_v1.json)
+does not establish fault detection or live recovery. Use a fresh observation
+before every trial; a previous pass is not a readiness lease.
+
+```bash
+python -m simulation.symptom_monitor --once
+python -m eval.m6_evidence_readiness --output output/research-notes/NEW_READINESS.json
+```
+
+Run the one-shot monitor only when the normal monitor does not already own the
+audit directory. If an earlier episode remains open, wait for the next healthy
+observation at the normal cadence. Do not reset the episode database to pass.
 
 Use supported fault families plus no-fault, unsupported, transient/recovered
 and simultaneous/ambiguous controls. Predeclare perturbation bounds, target

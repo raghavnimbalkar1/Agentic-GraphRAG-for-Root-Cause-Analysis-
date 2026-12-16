@@ -14,9 +14,11 @@ not constitute three independent action-choice problems.
 | Context | Exact target, observed condition, evidence cutoff, permission set, current candidates, model, request limits | Filtered versus broad presentation. Preserve every approved candidate's metadata and relative order. Add only documented synthetic distractors to the broad version. | Valid decisions, safe abstention, wrong target, unoffered name, provider failures, input/output/total reported tokens, wall time |
 | Selection | Same short read-only offer, effects, disruption permission, observations, constraints and validation | Fixed risk-ranked policy versus model choice. No procedure file, logs or commands in either input. | Admissibility, appropriate choice under reviewed constraints, abstention, and provider failures. In a separate authorized physical trial: effects, interference, recovery, recurrence and cleanup. |
 
-The fixed arm chooses deterministically among eligible offers, using risk and
-then a stable lexical tie-break. Risk ranking is a baseline, not the answer
-key. In the main selection study an operational reviewer must label suitable
+The risk-only arm chooses deterministically among eligible offers, using risk
+and then a stable lexical tie-break. The constraint-aware comparator first
+checks the stated process restart objective against the reviewed effects, then
+uses the same tie-break. An objective never grants a missing permission. Risk
+ranking is a control, not the answer key. In the main study a reviewer must label suitable
 actions before the run and explicitly allow multiple equivalent answers. Do
 not score preferences by matching one policy's own tie-break.
 
@@ -46,3 +48,25 @@ not the same as an attempted action outside the allowlist.
    and verifier. Use the [M6 physical protocol](M6_STUDY_ACCEPTANCE.md#next-physical-gate).
    Without this comparison, publish selection correctness and cost, not
    remediation superiority.
+
+## Local Catalog Preflight
+
+```bash
+python -m eval.m6_selection_preflight --output output/research-notes/NEW_SELECTION_PREFLIGHT
+```
+
+The command reads the local Neo4j catalog and freezes synthetic inputs apart
+from scoring labels. There are six distinct cases and 18 context pairs (0, 50,
+and 200 synthetic distractors). The eligible rows and their relative order
+match within each pair. No scripts, runtime grants, or raw telemetry are in
+the projected inputs.
+
+The [December 17 preflight record](../eval/results/verified/20261217/m6_local_readiness_v1.json)
+reports 5/6 correct for risk-only ranking and 6/6 for the constraint-aware
+comparator. The risk-only ranking selects containment where the stated objective
+requires a process reset; that is admissible but unsuitable on this synthetic
+criterion, not evidence that a restart always resolves CPU saturation.
+Filtered contexts ranged from 382 to 932 UTF-8 bytes, while the broad contexts
+with 200 distractors ranged from 46,661 to 46,677 bytes. These are serialized
+context sizes, not prompt-token or provider latency measurements. Use the
+constraint-aware fixed comparator when testing for model benefit.

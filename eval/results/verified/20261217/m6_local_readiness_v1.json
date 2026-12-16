@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "m6-local-readiness-and-selection-preflight",
+  "date_local": "2026-12-17",
+  "timezone": "Asia/Kolkata",
+  "live_evidence": {
+    "matched_fresh_component_services": 12,
+    "fresh_retained_healthy_checkout": true,
+    "automatic_delivery_enabled": false,
+    "failure_capture_outcome": "not_eligible",
+    "failure_capture_reason": "latest_transaction_not_failed",
+    "failure_bundle_created": false,
+    "live_fault_acceptance": false
+  },
+  "selection_preflight": {
+    "source_sha256": "05cfb044eb06de1601cbc1d3b5bae897bc816f621f53f53a20e606db47e42418",
+    "catalog_digest": "2e9b9a32d61e9094ce10a98a2a85b3fb17a6189aff5ba86956b60b7eae42573e",
+    "policy_inputs_sha256": "ff06c69b80d40c239844f22f5b6fe5a54d5aeb4c509fd7eb10701bf6f095bc71",
+    "controls_sha256": "ee4567a2e2a1334a761d76c759a7c0431f94f4948ffac1ccf4d1fe1145081341",
+    "distinct_cases": 6,
+    "context_pairs": 18,
+    "risk_ranked_correct": 5,
+    "constraint_aware_correct": 6,
+    "context_utf8_byte_ranges": {
+      "0": {"filtered": [382, 932], "broad": [4661, 4677]},
+      "50": {"filtered": [382, 932], "broad": [15161, 15177]},
+      "200": {"filtered": [382, 932], "broad": [46661, 46677]}
+    },
+    "independent_labels": false,
+    "provider_tokens_measured": false,
+    "physical_recovery_measured": false
+  },
+  "new_model_calls": 0,
+  "faults_injected": 0,
+  "execution_authorized": false
+}

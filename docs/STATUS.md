@@ -580,6 +580,16 @@ six fixed-policy cases passed offline; a three-case Groq regression is frozen
 but has not been run. The physical study still needs a reviewed case key and
 the observe-only collector's component evidence retention enabled.
 
+### December 17: M6 Live Readiness And Selection Preflight
+
+The observe-only collector has component retention enabled. The
+[readiness check](M6_STUDY_ACCEPTANCE.md#next-physical-gate) matched all 12 fresh
+component records and a healthy checkout to SQLite; healthy checkout did not
+produce a failure bundle. The [selection preflight](M6_SELECTION_PROTOCOL.md#local-catalog-preflight)
+froze 18 context pairs from the local catalog. The stronger constraint-aware
+fixed comparator passed all six synthetic selection controls. No new model
+calls or live faults ran. The independent physical and model gates remain open.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
