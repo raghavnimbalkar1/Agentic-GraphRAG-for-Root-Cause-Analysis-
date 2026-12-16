@@ -104,6 +104,46 @@ case-key hashes; retains setup failures, missed detections and missing slots;
 and reports observed versus censored time from independent onset. Temporary
 mitigation and guardian-assisted restoration are not counted as recovery.
 
+#### Diagnosis Key And Closure
+
+The reviewer makes a private JSON key with a random 64-hex-character `nonce`
+and a `cases` object. Each case uses an opaque 32-hex-character ID and contains
+`eligible_fault` and `verdict` fields. A verdict is either
+`{"action":"proposal","service_id":"REGISTERED_SERVICE"}`,
+`{"action":"abstain","reason":"insufficient_evidence"}`, or
+`{"action":"no_alarm"}`. The other supported abstention reasons are
+`unknown_condition` and `unresolved_alternatives`. The reviewer keeps the
+private key and shares only the commitment and IDs for the public plan. A
+predeclared transient case may expect no alarm without being labeled no-fault.
+
+```bash
+python -m eval.m6_physical_diagnosis seal --private-key PRIVATE_KEY.json \
+  --output KEY_COMMITMENT.json
+```
+
+After sampling, the reviewer supplies a diagnosis list. Each record contains
+`slot_id`, `review_evidence_digest` (shared with its reviewed physical receipt),
+`diagnosis_sha256` (hash of the archived diagnosis record), and `verdict`
+(or `null` when no verdict was produced). Seal the recorded evidence before
+revealing the private key. Store the envelope and all receipts locally.
+
+```bash
+python -m eval.m6_physical_diagnosis close --protocol FROZEN.json \
+  --receipts REVIEWED_RECEIPTS.json --diagnoses DIAGNOSES.json --output CLOSURE.json
+python -m eval.m6_physical_diagnosis assess --protocol FROZEN.json \
+  --receipts REVIEWED_RECEIPTS.json --diagnoses DIAGNOSES.json --closure CLOSURE.json \
+  --private-key PRIVATE_KEY.json --output DIAGNOSIS_ASSESSMENT.json
+```
+
+The assessor checks the key and closure hashes, keeps unrun and failed setup
+slots, and distinguishes late or missing detection, false alarms, missing
+verdicts, and mismatches. A late correct diagnosis is not counted as an
+on-time pass. It reports all scheduled pairs, with setup failures and unrun
+slots separate from pairs in which a policy failed after an eligible setup.
+The closure is a local integrity record, not a trusted timestamp
+or independent attestation; the reviewer must witness what was frozen when.
+The outputs do not include expected service identities or the private nonce.
+
 ### No-Fault Baseline
 
 ```bash
