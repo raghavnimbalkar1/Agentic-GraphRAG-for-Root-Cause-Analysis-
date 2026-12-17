@@ -10,6 +10,7 @@ from agent.investigation import InvestigationSession
 from agent.shadow import DriverReply, ShadowRunner
 from agent.shadow_context import unpack_view
 from agent.shadow_provider import GroqShadowDriver
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL
 from core.diagnostics import ComponentReader
 from eval.baselines.investigation import FixedProbePolicy
 from eval.shadow_replan import ReplanningInvestigation
@@ -347,6 +348,32 @@ def test_native_read_batch_bound_matches_the_actual_remaining_allowance():
                              {"role": "user", "content": json.dumps(view)}])
     assert view["decision_protocol"]["max_requests_per_read"] == 2
     assert schema["$defs"]["ReadDecision"]["properties"]["requests"]["maxItems"] == 2
+
+
+@pytest.mark.usefixtures("mock_harmony_tokenizer")
+@pytest.mark.parametrize("statuses,reason", [({"redis-cart": "CONFIG_DRIFT"}, "unknown_condition"),
+    ({"redis-cart": "UNKNOWN"}, "insufficient_evidence"), ({"adservice": "HIGH_CPU"}, "unknown_condition")])
+def test_native_evidence_bound_schema_excludes_unsupported_abstentions(statuses, reason):
+    from eval.shadow_controls import fixture_topology
+    from tests.test_shadow_replan import epoch
+
+    value = epoch(statuses=statuses, edges=fixture_topology(epoch().as_of).edges, failed_step="add_cart")
+    policy = Recording()
+    run = ReplanningInvestigation(value, profile="two-epoch-v1", evidence_layout="time-indexed-v1",
+                                  investigation_protocol=EVIDENCE_BOUND_PROTOCOL, clock=Clock())
+    report = run.run_epoch(value, policy)["report"]
+    assert report["result"]["reason"] == reason and report["investigation_protocol"] == EVIDENCE_BOUND_PROTOCOL
+    assert not report["candidate_screened"] and run.snapshot()["current_candidate"] is None
+    driver = GroqShadowDriver(SimpleNamespace(max_retries=0, model_name="openai/gpt-oss-120b"), structured=True)
+    def schema(view):
+        return driver._schema([{"role": "user", "content": json.dumps(view)}])
+
+    assert "AbstainDecision" not in schema(policy.views[0])["$defs"]
+    last = policy.views[-1]
+    assert schema(last)["$defs"]["AbstainDecision"]["properties"]["reason"]["enum"] == [reason]
+    last["decision_protocol"]["evidence_supported_abstention_reasons"].append("provider_unavailable")
+    with pytest.raises(ValueError, match="abstention permissions"):
+        schema(last)
 
 
 @pytest.mark.parametrize("allowance", [1, 2, 3])

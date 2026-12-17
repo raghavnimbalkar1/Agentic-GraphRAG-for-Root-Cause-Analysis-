@@ -8,10 +8,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from agent.evidence_policy import assess_dependencies, scope_evidence_deadline
+from agent.evidence_policy import assess_dependencies, scope_evidence_deadline, supported_abstention_reasons
 from agent.investigation import InvestigationSession
 from agent.shadow import ANCHORS, Usage, project_feedback
 from agent.shadow_budget import epoch_limits
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL
 from core.registry import DEFAULT_DEPLOYMENT as REGISTRY
 from eval.shadow_controls import assess_control
 from eval.shadow_preflight import RecordingPolicy
@@ -41,6 +42,7 @@ class CampaignPlan(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     schema_version: Literal[1] = 1
     kind: Literal["shadow-campaign-plan"] = "shadow-campaign-plan"
+    investigation_protocol: Literal["bounded-coverage-v1", "evidence-bound-abstention-v1"] = "bounded-coverage-v1"
     repetitions: int = Field(strict=True, ge=1, le=3)
     cases: tuple[CampaignCase, ...] = Field(min_length=1, max_length=12)
 
@@ -101,7 +103,7 @@ def prepare_campaign(plan, output: Path):
         _write_new(output / case.case_id / "controls.json", controls)
         policy = RecordingPolicy()
         controller = ReplanningInvestigation(inputs[0], profile="two-epoch-v1",
-            evidence_layout="time-indexed-v1", investigation_protocol="bounded-coverage-v1")
+            evidence_layout="time-indexed-v1", investigation_protocol=plan.investigation_protocol)
         rows = []
         for value, control in zip(inputs, case.controls, strict=True):
             report = controller.run_epoch(value, policy).get("report")
@@ -118,7 +120,8 @@ def prepare_campaign(plan, output: Path):
             "fixed_sha256": _digest(baseline), "prompts_sha256": _digest(policy.prompts)})
     if implementation_manifest() != implementation:
         raise ValueError("Source changed during campaign preparation")
-    frozen_plan = CampaignPlan(repetitions=plan.repetitions, cases=normalized)
+    frozen_plan = CampaignPlan(repetitions=plan.repetitions, cases=normalized,
+                               investigation_protocol=plan.investigation_protocol)
     archive = {"sources": {name: (Path(__file__).resolve().parents[1] / name).read_text()
         for name in implementation["source_sha256"]}, "campaign_source": Path(__file__).read_text()}
     _write_new(output / "source-snapshot.json", archive)
@@ -225,13 +228,14 @@ def _candidate_lifecycle_matches(snapshot, inputs):
 
 def _assess_snapshot(snapshot, case, body, inputs):
     evidence_limits, shadow_limits = epoch_limits("two-epoch-v1")
+    investigation_protocol = body["plan"]["investigation_protocol"]
     events = snapshot["epochs"]
     if not isinstance(events, list) or len(events) != len(case.controls):
         raise ValueError("Every planned epoch requires one report")
     protocol = (snapshot["kind"] == "shadow-replanning" and type(snapshot["schema_version"]) is int
         and snapshot["schema_version"] == 1 and snapshot["profile"] == "two-epoch-v1"
         and snapshot["evidence_layout"] == "time-indexed-v1"
-        and snapshot["investigation_protocol"] == "bounded-coverage-v1"
+        and snapshot["investigation_protocol"] == investigation_protocol
         and snapshot["source_kind"] == "synthetic" and snapshot["execution_authorized"] is False
         and snapshot["recovery_verified"] is False and snapshot["causal_attribution"] is False
         and snapshot["origin_input_digest"] == case.controls[0].input_digest
@@ -278,7 +282,7 @@ def _assess_snapshot(snapshot, case, body, inputs):
             and event["execution_authorized"] is False and report["execution_authorized"] is False
             and report["driver_kind"] == "model" and report["context_profile"] == "structured"
             and report["mode"] == "shadow-only" and report["evidence_layout"] == "time-indexed-v1"
-            and report["investigation_protocol"] == "bounded-coverage-v1"
+            and report["investigation_protocol"] == investigation_protocol
             and report["screening_policy"] == "dependency-screen-v1"
             and 1 <= count <= 4 and type(reads) is int and 0 <= reads <= evidence_limits.max_tool_calls
             and score["control_passed"] and usage_matches and matched_inputs and screen_recomputed and feedback_matched
@@ -287,6 +291,12 @@ def _assess_snapshot(snapshot, case, body, inputs):
             "recorded_provider_attempts": count, "known_reported_tokens": epoch_tokens,
             "usage_complete": usage_matches, "frozen_context_matches": matched_inputs,
             "evidence_screen_recomputed": screen_recomputed, "tool_feedback_matches_frozen": feedback_matched})
+        if investigation_protocol == EVIDENCE_BOUND_PROTOCOL:
+            terminal = report["result"]["outcome"]
+            rows[-1]["terminal_reason_origin"] = (
+                "evidence_constrained_model" if passed and terminal == "abstained" else
+                "model_proposal" if passed and terminal == "proposal" else None)
+            rows[-1]["admissible_abstention_reasons"] = supported_abstention_reasons(initial, report["turns"])
     known = (known and type(snapshot["incident_budget"]["known_reported_tokens"]) is int
         and snapshot["incident_budget"]["known_reported_tokens"] == tokens)
     lifecycle = all(row["passed"] for row in rows) and _candidate_lifecycle_matches(snapshot, inputs)

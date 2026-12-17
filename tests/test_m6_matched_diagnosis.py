@@ -5,7 +5,7 @@ import json
 import pytest
 
 from agent.shadow import DriverReply
-from agent.shadow_protocol import ProviderFailure
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL, ProviderFailure
 from eval.m6_diagnosis_audit import audit
 from eval.m6_diagnosis_report import ledger
 from eval.m6_matched_diagnosis import _run, freeze
@@ -69,6 +69,33 @@ def test_audit_rejects_a_changed_provider_receipt(frozen, tmp_path):
     receipt.write_text(json.dumps(body))
     with pytest.raises(ValueError, match="reconcile dispatches"):
         audit(campaign, envelope, output)
+
+
+def test_evidence_bound_campaign_reports_constrained_reasons_separately(tmp_path):
+    output = tmp_path / "preflight"
+    prepare(output, case_ids=("unsupported-cache-condition", "cart-observation-lost"),
+            investigation_protocol=EVIDENCE_BOUND_PROTOCOL)
+    campaign = output / "campaign"
+    envelope = freeze(campaign, output / "study.json")
+    result_path = tmp_path / "acquired"
+    result = _run(campaign, envelope, result_path, approve_digest=envelope["sha256"], driver_factory=ModelPolicy, mock=True)
+    assert result["all_pairs_passed"] and result["investigation_protocol"] == EVIDENCE_BOUND_PROTOCOL
+    scored = _read_json(result_path / "campaign-assessment.json")["trials"]
+    by_case = {row["case_id"]: row["epochs"] for row in scored}
+    assert by_case["cart-observation-lost"][0]["terminal_reason_origin"] == "model_proposal"
+    assert by_case["cart-observation-lost"][1]["terminal_reason_origin"] == "evidence_constrained_model"
+    assert by_case["unsupported-cache-condition"][0]["admissible_abstention_reasons"] == ["unknown_condition"]
+    assert audit(campaign, envelope, result_path)["passed_model_trials"] == 2
+    reported = ledger(result)
+    assert reported["investigation_protocol"] == EVIDENCE_BOUND_PROTOCOL
+    row = next(row for row in reported["rows"] if row["case_id"] == "unsupported-cache-condition")
+    assert row["groq"]["epochs"][0]["terminal_reason_origin"] == "evidence_constrained_model"
+    assert row["groq"]["epochs"][0]["admissible_abstention_reasons"] == ["unknown_condition"]
+    retained = next(row for row in result["pairs"] if row["case_id"] == "unsupported-cache-condition")
+    retained["results"]["groq"]["epochs"][0]["terminal_reason_origin"] = "model_proposal"
+    (result_path / "comparison.json").write_text(json.dumps(result))
+    with pytest.raises(ValueError, match="reason provenance"):
+        audit(campaign, envelope, result_path)
 
 
 @pytest.mark.parametrize("behavior,reason", [("limited", "provider_rate_limited"), ("unknown", "usage_unknown")])

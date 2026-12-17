@@ -4,10 +4,10 @@ from collections.abc import Mapping
 from copy import deepcopy
 import re
 
-from agent.evidence_policy import _scope_views
+from agent.evidence_policy import _scope_views, supported_abstention_reasons
 from agent.shadow import DriverReply, _ids, decision_schema
 from agent.shadow_context import unpack_view
-from agent.shadow_protocol import ProviderFailure, provider_schema
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL, ProviderFailure, provider_schema
 from agent.shadow_rate import RollingTokenAdmission
 from core.llm_usage import token_usage
 from langsmith import tracing_context
@@ -123,6 +123,13 @@ class GroqShadowDriver:
         view = unpack_view(json.loads(messages[-1]["content"]))
         screening = "dependency" if "screening_contract" in view["initial"] else "provisional"
         allowed = view["decision_protocol"]["allowed_actions"]
+        reasons = None
+        if view["initial"].get("investigation_protocol") == EVIDENCE_BOUND_PROTOCOL:
+            expected = supported_abstention_reasons(view["initial"], view["turns"])
+            if (view["decision_protocol"]["evidence_supported_abstention_reasons"] != expected
+                    or ("abstain" in allowed) != bool(expected)):
+                raise ValueError("Native abstention permissions differ from the observed evidence")
+            reasons = expected or None
         citations = _ids(view)
         if screening == "dependency" and "propose" in allowed:
             scope, observations, seen, uncertain = _scope_views(view["initial"], view["turns"])
@@ -132,7 +139,8 @@ class GroqShadowDriver:
             citations = {identifier for observed in observations.values() for identifier in observed["ids"]}
         return provider_schema(decision_schema(tools=view["initial"]["tools"], screening=screening),
                                allowed_actions=allowed, citation_ids=citations,
-                               max_read_requests=view["decision_protocol"].get("max_requests_per_read", 3))
+                               max_read_requests=view["decision_protocol"].get("max_requests_per_read", 3),
+                               allowed_abstention_reasons=reasons)
 
     def estimate_input_tokens(self, messages):
         if self._tokenizer is None:

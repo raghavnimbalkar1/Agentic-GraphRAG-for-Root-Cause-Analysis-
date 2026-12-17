@@ -9,7 +9,7 @@ from time import monotonic
 
 from agent.shadow import Usage
 from agent.shadow_budget import epoch_limits
-from agent.shadow_protocol import ProviderFailure
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL, ProviderFailure
 from eval.baselines.investigation import FixedProbePolicy
 from eval.shadow_campaign import (
     _candidate_lifecycle_matches,
@@ -47,7 +47,7 @@ def _study(campaign: Path):
     return {"schema_version": 1, "kind": "m6-matched-diagnosis-v1", "campaign_digest": _digest(body),
         "run_sources": {path: sha256((ROOT / path).read_bytes()).hexdigest() for path in (
             "eval/m6_matched_diagnosis.py", "agent/nodes/reasoner.py", "core/config.py")},
-        "schedule": schedule, "model": MODEL,
+        "schedule": schedule, "model": MODEL, "investigation_protocol": plan.investigation_protocol,
         "maximum_calls": body["proposed_call_ceiling"], "sdk_retries": 0, "cache": False,
         "max_reservation_tokens": RESERVATION_LIMIT, "execution_authorized": False,
         "source_kind": "synthetic", "independently_blinded": False,
@@ -119,9 +119,9 @@ class _BatchDriver:
         return reply
 
 
-def _run_arm(trial_id, values, driver):
+def _run_arm(trial_id, values, driver, investigation_protocol):
     controller = ReplanningInvestigation(values[0], profile="two-epoch-v1",
-        evidence_layout="time-indexed-v1", investigation_protocol="bounded-coverage-v1")
+        evidence_layout="time-indexed-v1", investigation_protocol=investigation_protocol)
     elapsed = []
     for epoch, value in enumerate(values, 1):
         if driver.kind == "model":
@@ -176,6 +176,13 @@ def _arm_metrics(snapshot, controls, elapsed):
     return rows
 
 
+def _with_reason_provenance(metrics, score):
+    keys = ("terminal_reason_origin", "admissible_abstention_reasons")
+    provenance = {row["epoch"]: {key: row[key] for key in keys if key in row}
+                  for row in score.get("epochs", [])}
+    return [{**row, **provenance.get(row["epoch"], {})} for row in metrics]
+
+
 def _run(campaign, envelope, output, *, approve_digest, driver_factory, mock):
     manifest, plan = _study(campaign)
     if envelope != {"sha256": _digest(manifest), "study": manifest} or approve_digest != envelope["sha256"]:
@@ -209,7 +216,7 @@ def _run(campaign, envelope, output, *, approve_digest, driver_factory, mock):
                 if arm == "groq" and guarded.stop_reason:
                     continue
                 driver = guarded if arm == "groq" else FixedProbePolicy()
-                snapshot, elapsed = _run_arm(name, inputs, driver)
+                snapshot, elapsed = _run_arm(name, inputs, driver, plan.investigation_protocol)
                 path = output / name / f"{arm}.json"
                 _write_new(path, snapshot, bounded=True)
                 recorded[arm] = {"status": "recorded", "snapshot_sha256": _digest(snapshot),
@@ -229,8 +236,10 @@ def _run(campaign, envelope, output, *, approve_digest, driver_factory, mock):
     assessment = assess_campaign(campaign, reports)
     _write_new(output / "campaign-assessment.json", assessment)
     for row, score in zip(rows, assessment["trials"], strict=True):
-        row["results"]["groq"].update(passed=score["passed"], assessment_status=score["status"],
-                                       assessment_reason=score["reason"])
+        groq = row["results"]["groq"]
+        groq.update(passed=score["passed"], assessment_status=score["status"], assessment_reason=score["reason"])
+        if plan.investigation_protocol == EVIDENCE_BOUND_PROTOCOL and groq["status"] == "recorded":
+            groq["epochs"] = _with_reason_provenance(groq["epochs"], score)
     pair_counts = {"both_pass": 0, "fixed_only": 0, "groq_only": 0, "neither_pass": 0, "incomplete": 0}
     for row in rows:
         fixed, groq = (row["results"][arm] for arm in ("fixed", "groq"))
@@ -247,6 +256,7 @@ def _run(campaign, envelope, output, *, approve_digest, driver_factory, mock):
         receipts_match = False
     summary = {"schema_version": 1, "kind": "matched-synthetic-diagnosis-result", "study_digest": approve_digest,
         "model": manifest["model"], "mock": mock, "pairs": rows, "pair_counts": pair_counts,
+        "investigation_protocol": plan.investigation_protocol,
         "scenarios": len(plan.cases), "repetitions": plan.repetitions,
         "epochs_are_not_independent": True, "independent_holdout": False,
         "all_pairs_passed": pair_counts["both_pass"] == len(rows) and receipts_match,

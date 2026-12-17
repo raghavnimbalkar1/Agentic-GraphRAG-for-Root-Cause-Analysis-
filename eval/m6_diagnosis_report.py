@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from statistics import median
 
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL
 from eval.shadow_campaign import _digest
 from eval.shadow_replay import _read_json, _write_new
 
@@ -23,6 +24,8 @@ def ledger(result):
     if result["kind"] != "matched-synthetic-diagnosis-result" or result["execution_authorized"] is not False:
         raise ValueError("Expected one shadow diagnosis acquisition")
     trials = result["pairs"]
+    protocol = result.get("investigation_protocol")
+    evidence_bound = protocol == EVIDENCE_BOUND_PROTOCOL
     if len({row["trial_id"] for row in trials}) != len(trials) or len(trials) != result["scenarios"] * result["repetitions"]:
         raise ValueError("Incomplete or duplicate trial schedule")
     rows = []
@@ -39,6 +42,11 @@ def ledger(result):
                 "epochs": [{key: epoch[key] for key in ("epoch", "expected_outcome", "recorded_outcome", "termination",
                     "abstention_reason", "proposed_service", "proposed_condition",
                     "wall_seconds", "component_and_other_reads", "provider_attempts", "provider_tokens")} for epoch in epochs]}
+            if evidence_bound:
+                for exported, epoch in zip(row[arm]["epochs"], epochs):
+                    for key in ("terminal_reason_origin", "admissible_abstention_reasons"):
+                        if key in epoch:
+                            exported[key] = epoch[key]
         rows.append(row)
     counts = {name: sum(row["pair_outcome"] == name for row in rows) for name in ENDPOINTS}
     if sum(counts.values()) != len(rows) or counts != result["pair_counts"]:
@@ -49,6 +57,7 @@ def ledger(result):
         raise ValueError("Case repetitions differ from the declared study")
     usage = [row["groq"]["tokens"] for row in rows]
     return {"schema_version": 1, "kind": "m6-diagnosis-figure-input", "scope": "synthetic-development",
+        **({"investigation_protocol": protocol} if evidence_bound else {}),
         "source_sha256": _digest(result), "study_digest": result["study_digest"], "mock": result["mock"],
         "model": result["model"], "independent_holdout": False, "physical_recovery_measured": False,
         "scenarios": len(grouped), "planned_pairs": len(rows), "pair_counts": counts,
@@ -74,7 +83,11 @@ def render(data, output):
     ax.set_xlim(0, data["planned_pairs"] + 1)
     ax.invert_yaxis()
     ax.set(xlabel=f"Paired trials (all {data['planned_pairs']} planned slots)")
-    title = "Mock rehearsal: not a Groq result" if data["mock"] else "Matched synthetic diagnosis: fixed policy versus Groq"
+    if data.get("investigation_protocol") == EVIDENCE_BOUND_PROTOCOL:
+        title = ("Evidence-bound rehearsal: not a Groq result" if data["mock"]
+                 else "Matched synthetic diagnosis: fixed policy versus evidence-bound Groq")
+    else:
+        title = "Mock rehearsal: not a Groq result" if data["mock"] else "Matched synthetic diagnosis: fixed policy versus Groq"
     ax.set_title(title, loc="left")
     ax.spines[["top", "right"]].set_visible(False)
     with output.open("xb") as stream:

@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 
 from agent.shadow_budget import epoch_limits
-from eval.m6_matched_diagnosis import _arm_metrics, _reconcile, _study
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL
+from eval.m6_matched_diagnosis import _arm_metrics, _reconcile, _study, _with_reason_provenance
 from eval.shadow_campaign import (
     _candidate_lifecycle_matches,
     _control_score,
@@ -24,10 +25,12 @@ def audit(campaign, envelope, run):
     if (envelope != {"sha256": digest, "study": study} or start["study_digest"] != digest
             or end["closed"] is not True or end["attempts"] != comparison["provider_attempts"]
             or comparison["study_digest"] != digest or comparison["mock"] is not start["mock"]
+            or comparison["investigation_protocol"] != plan.investigation_protocol
             or comparison["dispatch_ceiling"] != study["maximum_calls"]
             or type(end["attempts"]) is not int or not 0 <= end["attempts"] <= study["maximum_calls"]):
         raise ValueError("Study, start, call bounds or closure receipt mismatch")
-    reports, snapshots = {}, {}
+    reports, snapshots, model_metrics = {}, {}, {}
+    evidence_bound = plan.investigation_protocol == EVIDENCE_BOUND_PROTOCOL
     paths = set(run.glob("*/groq.json"))
     cases = {case.case_id: case for case in plan.cases}
     inputs = {case.case_id: [load_inputs(campaign / path) for path in case.inputs] for case in plan.cases}
@@ -45,9 +48,12 @@ def audit(campaign, envelope, run):
                 if _digest(snapshot) != retained["snapshot_sha256"]:
                     raise ValueError("Retained snapshot differs from its recorded digest")
                 duration = [row["wall_seconds"] for row in retained["epochs"] if row["wall_seconds"] is not None]
-                if any(type(value) not in (float, int) or value < 0 for value in duration) or (
-                    _arm_metrics(snapshot, case.controls, duration) != retained["epochs"]
-                ):
+                if any(type(value) not in (float, int) or value < 0 for value in duration):
+                    raise ValueError("Invalid recorded duration")
+                metrics = _arm_metrics(snapshot, case.controls, duration)
+                if arm == "groq" and evidence_bound:
+                    model_metrics[trial["trial_id"]] = metrics
+                elif metrics != retained["epochs"]:
                     raise ValueError("Recorded arm measurements disagree with the snapshot")
                 if arm == "groq":
                     reports[trial["trial_id"]], snapshots[trial["trial_id"]] = path, snapshot
@@ -70,6 +76,10 @@ def audit(campaign, envelope, run):
     pair_counts = dict.fromkeys(("both_pass", "fixed_only", "groq_only", "neither_pass", "incomplete"), 0)
     for trial, report in zip(comparison["pairs"], assessment["trials"], strict=True):
         fixed, groq = (trial["results"][arm] for arm in ("fixed", "groq"))
+        if evidence_bound and groq["status"] == "recorded" and (
+            _with_reason_provenance(model_metrics[trial["trial_id"]], report) != groq["epochs"]
+        ):
+            raise ValueError("Recorded model measurements or reason provenance disagree with the assessment")
         complete = (fixed["status"] == groq["status"] == "recorded"
                     and all(epoch["termination"] != "not_run" for epoch in groq["epochs"]))
         pair = "incomplete" if not complete else {

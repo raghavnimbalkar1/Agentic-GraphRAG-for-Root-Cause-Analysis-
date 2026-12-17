@@ -3,7 +3,9 @@
 from copy import deepcopy
 
 DIAGNOSIS_CONTRACT = "dependency-candidate-v3"
-INVESTIGATION_PROTOCOLS = ("model-directed-v1", "bounded-coverage-v1")
+EVIDENCE_BOUND_PROTOCOL = "evidence-bound-abstention-v1"
+COVERAGE_PROTOCOLS = ("bounded-coverage-v1", EVIDENCE_BOUND_PROTOCOL)
+INVESTIGATION_PROTOCOLS = ("model-directed-v1", *COVERAGE_PROTOCOLS)
 ABSTENTION_GUIDANCE = (
     "Use insufficient_evidence for unknown, stale, conflicting, unidentified or unavailable scoped readings. "
     "Unread scope still needs reads. Use unknown_condition when the full scope is reliably observed but all scoped "
@@ -105,7 +107,7 @@ A proposal is not causal proof or permission.
 
 
 def provider_schema(decision_schema, *, allowed_actions=("read", "propose", "abstain"), citation_ids=None,
-                    max_read_requests=3):
+                    max_read_requests=3, allowed_abstention_reasons=None):
     """Strict closed objects, all fields required, root object and nested anyOf."""
     def strict(node):
         if isinstance(node, list):
@@ -136,6 +138,12 @@ def provider_schema(decision_schema, *, allowed_actions=("read", "propose", "abs
         if not max_read_requests:
             raise ValueError("A read action needs a positive allowance")
         schema["$defs"]["ReadDecision"]["properties"]["requests"]["maxItems"] = max_read_requests
+    if allowed_abstention_reasons is not None:
+        field = schema["$defs"]["AbstainDecision"]["properties"]["reason"]
+        if ("abstain" not in allowed_actions or not allowed_abstention_reasons
+                or set(allowed_abstention_reasons) - set(field["enum"])):
+            raise ValueError("Invalid native abstention reasons")
+        field["enum"] = list(allowed_abstention_reasons)
     choices = [{"$ref": f"#/$defs/{names[action]}"} for action in allowed_actions]
     needed = set()
     def references(node):

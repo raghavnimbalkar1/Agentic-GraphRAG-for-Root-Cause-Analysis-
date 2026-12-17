@@ -14,12 +14,13 @@ from langsmith import tracing_context
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from agent.investigation import HypothesisProposal, InvestigationSession, ToolRequest
-from agent.evidence_policy import SCREENING_POLICY, assess_abstention, assess_dependencies, screening_contract
+from agent.evidence_policy import SCREENING_POLICY, assess_abstention, assess_dependencies, screening_contract, supported_abstention_reasons
 from agent.shadow_context import (COMPACT_INSTRUCTIONS, CURRENT_EVIDENCE_LAYOUT, SUPPORTED_EVIDENCE_LAYOUTS,
                                   STRING_INSTRUCTIONS, TABLE_INSTRUCTIONS, compact_schema, current_feedback,
                                   observation_index, pack_interned, pack_tabular, pack_temporal, pack_view,
                                   temporal_observation_index)
-from agent.shadow_protocol import (ABSTENTION_GUIDANCE, CANDIDATE_RULES, COVERAGE_SYSTEM, CURRENT_SYSTEM, DIAGNOSIS_CONTRACT, INVESTIGATION_PROTOCOLS, PLANNING,
+from agent.shadow_protocol import (ABSTENTION_GUIDANCE, CANDIDATE_RULES, COVERAGE_PROTOCOLS, COVERAGE_SYSTEM, CURRENT_SYSTEM,
+                                   DIAGNOSIS_CONTRACT, EVIDENCE_BOUND_PROTOCOL, INVESTIGATION_PROTOCOLS, PLANNING,
                                    REPLANNING_SYSTEM, TEMPORAL_SYSTEM, ProviderFailure)
 from core.diagnostics import METRICS
 from core.llm_usage import Usage
@@ -308,14 +309,19 @@ class ShadowRunner:
         if self.context_profile == "structured":
             progress = view["evidence_progress"]
             allowed = ["read", "abstain"]
-            if self.investigation_protocol == "bounded-coverage-v1" and not view["remaining_tool_calls"]:
+            if self.investigation_protocol in COVERAGE_PROTOCOLS and not view["remaining_tool_calls"]:
                 allowed.remove("read")
             if progress["verdict"] == "evidence_complete":
                 allowed.insert(-1, "propose")
             view["decision_protocol"] = {"contract": DIAGNOSIS_CONTRACT,
                                          "envelope": "decision", "allowed_actions": allowed,
                                          "max_requests_per_read": min(3, view["remaining_tool_calls"])
-                                             if self.investigation_protocol == "bounded-coverage-v1" else 3}
+                                             if self.investigation_protocol in COVERAGE_PROTOCOLS else 3}
+            if self.investigation_protocol == EVIDENCE_BOUND_PROTOCOL:
+                reasons = supported_abstention_reasons(self.context, state["turns"])
+                if not reasons:
+                    allowed.remove("abstain")
+                view["decision_protocol"]["evidence_supported_abstention_reasons"] = reasons
             view["evidence_index"] = (temporal_observation_index(state["turns"], progress["required_scope"])
                 if self.evidence_layout in {"time-indexed-v1", CURRENT_EVIDENCE_LAYOUT} else observation_index(state["turns"]))
             if self.evidence_layout != CURRENT_EVIDENCE_LAYOUT:
@@ -344,8 +350,10 @@ class ShadowRunner:
             system = TEMPORAL_SYSTEM
         elif self.evidence_layout == CURRENT_EVIDENCE_LAYOUT:
             system = CURRENT_SYSTEM
-        if self.investigation_protocol == "bounded-coverage-v1":
+        if self.investigation_protocol in COVERAGE_PROTOCOLS:
             system += COVERAGE_SYSTEM
+        if self.investigation_protocol == EVIDENCE_BOUND_PROTOCOL:
+            system += "\nThe evidence validator limits which abstention reasons are available. It never proposes a target."
         return [{"role": "system", "content": system},
                 {"role": "user", "content": json.dumps(view, separators=(",", ":"))}]
 
@@ -362,6 +370,10 @@ class ShadowRunner:
             return {"stopped": True, "reason": reason}
         if self.session.snapshot()["closed"]:
             return {"stopped": True, "reason": "session_closed"}
+        if (self.investigation_protocol == EVIDENCE_BOUND_PROTOCOL and not self.session.remaining_tool_calls()
+                and assess_dependencies(self.context, state["turns"])["verdict"] != "evidence_complete"
+                and not supported_abstention_reasons(self.context, state["turns"])):
+            return {"stopped": True, "reason": "no_evidence_supported_action"}
         messages = self._messages(state)
         prompt_bytes = len(json.dumps(messages).encode())
         output_cap = min(self.limits.max_output_tokens, self._remaining_tokens(state))
@@ -518,7 +530,7 @@ class ShadowRunner:
 
     def _dispatch(self, state):
         updates = self._dispatch_decision(state)
-        if (self.investigation_protocol != "bounded-coverage-v1" or updates.get("stopped")
+        if (self.investigation_protocol not in COVERAGE_PROTOCOLS or updates.get("stopped")
                 or state.get("decision") is None):
             return updates
         return {**updates, **self._complete_coverage({**state, **updates})}
@@ -564,7 +576,9 @@ class ShadowRunner:
                             "outcome": "proposal_deferred", "proposal_review": review}]}
             result = self.session.propose(hypothesis)
         else:
-            if self.investigation_protocol == "bounded-coverage-v1" and decision["reason"] != "provider_unavailable":
+            if self.investigation_protocol in COVERAGE_PROTOCOLS and (
+                decision["reason"] != "provider_unavailable" or self.investigation_protocol == EVIDENCE_BOUND_PROTOCOL
+            ):
                 review = assess_abstention(self.context, state["turns"], decision["reason"])
                 if not review["supported"]:
                     progress = assess_dependencies(self.context, state["turns"])

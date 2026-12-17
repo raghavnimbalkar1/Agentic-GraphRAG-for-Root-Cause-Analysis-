@@ -158,3 +158,24 @@ python -m eval.m6_symptom_acceptance \
   --case unsupported-cache-condition --case unrelated-fault-distractor \
   --case cart-observation-lost --output output/research-notes/NEW_REGRESSION
 ```
+
+### Evidence-Bound Abstention Prototype
+
+`evidence-bound-abstention-v1` is an opt-in protocol. The broker derives the
+permitted abstention reasons from observed facts, using the same rules it uses
+to validate a terminal decision. Before those facts support a reason, the
+native schema does not offer abstention. It never chooses a root or writes a
+terminal model reply. If no action is justified and no reads remain, the runner
+stops conservatively without passing a diagnostic control.
+
+Use `--investigation-protocol evidence-bound-abstention-v1` at preparation;
+the manifest binds the protocol for both arms. Scoring reports accepted
+abstentions as `evidence_constrained_model`, separately from model proposals.
+That distinction is essential: passing a one-reason enum measures compliance
+with the evidence-grounded broker, not the LLM's ability to infer that reason.
+It cannot be claimed as a fix to the unconstrained model's results.
+
+The six-case fixed preflight (eight evidence windows) and three-case mocked
+acquisition passed. Local prompt reservations fit the configured bound on
+those fixed traces. No real provider has verified the new schema. The default
+protocol, execution authority and live freshness limit remain unchanged.

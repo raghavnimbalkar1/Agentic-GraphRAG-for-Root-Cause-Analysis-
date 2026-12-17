@@ -50,7 +50,7 @@ def _epoch(case_index, epoch, failed_step, statuses, previous):
                         records=tuple(sorted(records, key=lambda row: row.payload["evidence_id"])))
 
 
-def prepare(output: Path, *, case_ids=()):
+def prepare(output: Path, *, case_ids=(), investigation_protocol="bounded-coverage-v1"):
     matrix = _read_json(FIXTURE)
     selected = set(case_ids)
     known = {case["case_id"] for case in matrix["cases"]}
@@ -72,7 +72,8 @@ def prepare(output: Path, *, case_ids=()):
             previous = value
         cases.append(CampaignCase(case_id=case["case_id"], cohort="development" if selected else "prospective",
                                   inputs=tuple(paths), controls=tuple(controls)))
-    plan = CampaignPlan(repetitions=1 if selected else matrix["repetitions"], cases=tuple(cases))
+    plan = CampaignPlan(repetitions=1 if selected else matrix["repetitions"], cases=tuple(cases),
+                        investigation_protocol=investigation_protocol)
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
     for path, value in bundles:
         save_inputs(path, value)
@@ -96,8 +97,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New private directory; refuses to overwrite")
     parser.add_argument("--case", action="append", default=[], help="Known development case; selecting cases uses one repeat")
+    parser.add_argument("--investigation-protocol", choices=("bounded-coverage-v1", "evidence-bound-abstention-v1"),
+                        default="bounded-coverage-v1")
     args = parser.parse_args()
-    result = prepare(args.output, case_ids=args.case)
+    result = prepare(args.output, case_ids=args.case, investigation_protocol=args.investigation_protocol)
     print(json.dumps(result, sort_keys=True))
     return 0 if result["fixed_preflights_passed"] else 2
 
