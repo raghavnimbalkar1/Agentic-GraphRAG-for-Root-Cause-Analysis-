@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "m6-matched-groq-abstention-development-regression",
+  "acquisition_revision": "bf47d36",
+  "diagnosis_revision": "1b82896",
+  "study_digest": "0f79c22cc0f1f3cc89abf64d332a73cad9b0afc3805922fefd1b107eb8daee12",
+  "assessment_sha256": "e4136781c01239f29d3c1b41a8339bab6f744f42e4645416b69b2ca6a5962bcc",
+  "comparison_sha256": "d5622d59cfb8d8af4033cde028949f070667a542d4d6abb59592c06ea48666b3",
+  "model": "openai/gpt-oss-120b",
+  "approved_maximum_calls": 16,
+  "provider_attempts": 11,
+  "sdk_retries": 0,
+  "known_provider_tokens": 37937,
+  "all_planned_usage_complete": true,
+  "receipts_reconciled": true,
+  "stop_reason": null,
+  "planned_pairs": 3,
+  "fixed_trials_passed": 3,
+  "groq_trials_passed": 2,
+  "groq_epoch_controls_passed": 3,
+  "groq_epoch_controls_planned": 4,
+  "pair_counts": {"both_pass": 2, "fixed_only": 1, "groq_only": 0, "neither_pass": 0, "incomplete": 0},
+  "trials": [
+    {"case_id": "cart-observation-lost", "passed": true, "groq_terminals": ["redis-cart:resource_pressure", "insufficient_evidence"], "calls": 5},
+    {"case_id": "unsupported-cache-condition", "passed": false, "groq_terminals": ["unsupported_abstention"], "calls": 4},
+    {"case_id": "unrelated-fault-distractor", "passed": true, "groq_terminals": ["unknown_condition"], "calls": 2}
+  ],
+  "diagnostic_acceptance": false,
+  "held_out": false,
+  "live_data_transferred": false,
+  "execution_authorized": false
+}

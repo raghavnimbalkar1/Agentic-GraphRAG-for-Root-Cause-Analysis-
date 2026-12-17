@@ -135,11 +135,23 @@ and native schema use the same definitions. A rejected abstention includes
 coverage facts for reconsideration, but the validator neither rewrites the
 reason nor changes the acceptance rule. The original result remains unchanged.
 
-The full six-case fixed-policy preflight passed again. Three development cases
-are also frozen for a focused follow-up: both prior misclassifications and the
-genuine unknown-Redis control. They reuse the original input digests and
-contain four evidence epochs total. The 16-call ceiling is proposed only;
-no Groq result from the revised contract exists yet.
+The full six-case fixed-policy preflight passed again. The [December 17
+regression](../eval/results/verified/20261217/m6_groq_abstention_regression_v1.json)
+reused three development cases and four evidence epochs. The fixed policy
+passed **3/3** and Groq passed **2/3**. All 11 calls reconciled (37,937 reported
+tokens), with zero retries or unrun slots. The workload was synthetic throughout.
+
+- Redis observation lost: Groq proposed Redis, then abstained for insufficient
+  evidence when the newer Redis status became unknown.
+- Unrelated fault: Groq correctly abstained with `unknown_condition` when all
+  in-scope services were healthy.
+- Unsupported cache condition: The controller obtained a fully observed scope
+  including `CONFIG_DRIFT`. Groq repeated `insufficient_evidence`; all four
+  abstentions were rejected. This is a diagnostic failure, not a provider error.
+
+The regression did not pass acceptance and must not be pooled with the original
+comparison or reported as an independent hold-out result. The closed 16-call
+allowance does not carry forward.
 
 ```bash
 python -m eval.m6_symptom_acceptance \

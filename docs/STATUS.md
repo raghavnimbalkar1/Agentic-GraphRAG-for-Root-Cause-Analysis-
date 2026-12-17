@@ -576,9 +576,8 @@ model advantage on these controls, not a physical recovery comparison.
 
 On December 14 the abstention contract and rejection feedback were clarified
 without changing the evidence validator or historical scores. The same
-six fixed-policy cases passed offline; a three-case Groq regression is frozen
-but has not been run. The physical study still needs a reviewed case key and
-the observe-only collector's component evidence retention enabled.
+six fixed-policy cases passed offline. The December 17 real regression is
+reported separately below.
 
 ### December 17: M6 Live Readiness And Selection Preflight
 
@@ -588,7 +587,15 @@ component records and a healthy checkout to SQLite; healthy checkout did not
 produce a failure bundle. The [selection preflight](M6_SELECTION_PROTOCOL.md#local-catalog-preflight)
 froze 18 context pairs from the local catalog. The stronger constraint-aware
 fixed comparator passed all six synthetic selection controls. No new model
-calls or live faults ran. The independent physical and model gates remain open.
+calls or live faults ran during that readiness and selection work.
+
+### December 17: M6 Groq Regression
+
+The [three-case regression](M6_SYMPTOM_ACCEPTANCE.md#follow-up-regression)
+finished with 2/3 Groq passes against 3/3 fixed-policy passes (11 calls, 37,937
+known tokens). Groq corrected the unrelated-fault case but still mislabeled the
+observed cache condition. No faults or repairs ran. The independently reviewed
+physical study remains open.
 
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
