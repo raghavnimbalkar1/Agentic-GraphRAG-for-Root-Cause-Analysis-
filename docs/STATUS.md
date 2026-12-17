@@ -597,6 +597,16 @@ known tokens). Groq corrected the unrelated-fault case but still mislabeled the
 observed cache condition. No faults or repairs ran. The independently reviewed
 physical study remains open.
 
+### December 17: M6 Recovery Evidence Comparison
+
+The [physical verification scorer](M6_STUDY_ACCEPTANCE.md#compare-the-recovery-rules)
+can now check a reviewer's recovery receipt against its committed raw report.
+It preserves distinct component-ready, checkout-confirmation, and completed
+verification timestamps. A local replay of nine retained development reports
+accepted the recorded evidence; in three reports, checkout failed after scoped
+components had reported ready. This is evidence of disagreement in selected
+development reports, not a false-recovery-rate estimate or a new physical trial.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.

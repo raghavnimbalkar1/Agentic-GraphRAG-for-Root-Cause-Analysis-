@@ -25,6 +25,7 @@ class Receipt(BaseModel):
     case_key_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     source_revision: str = Field(pattern=r"^[a-f0-9]{40}$")
     review_evidence_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    recovery_report_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     outcome: Outcome
     eligible_fault: bool = Field(strict=True)
     onset: AwareDatetime | None
@@ -54,6 +55,10 @@ class Receipt(BaseModel):
             raise ValueError("A missed detection cannot retain a detection timestamp or effect")
         if self.outcome in {"abstained", "no_effect"} and self.repair_dispatches:
             raise ValueError("No-effect verdict cannot contain an effect dispatch")
+        if self.recovery_report_sha256 is not None and not (
+            self.eligible_fault and self.detected is not None and self.repair_dispatches == 1
+        ):
+            raise ValueError("A recovery report requires an eligible fault, detection and one dispatch")
         return self
 
 

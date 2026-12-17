@@ -268,6 +268,32 @@ def test_recovery_replay_accepts_normal_record_and_rejects_unwitnessed_success(p
         compare(result)
 
 
+@pytest.mark.parametrize("change, reason", [
+    ("reused_component", "repeats"), ("replaced_runtime", "runtime identity"), ("reused_checkout", "repeats"),
+    ("truncated_soak", "lacks matched supporting"), ("missing_final_round", "lacks matched supporting"),
+    ("mislabelled_mitigation", "lacks matched supporting"), ("out_of_window", "exceed the report window"),
+])
+def test_recovery_replay_rejects_tampered_supporting_samples(prepared, change, reason):
+    report = verify(prepared())
+    rounds, transactions = report["component_rounds"], report["transactions"]
+    if change == "reused_component":
+        rounds[1]["evidence"][0]["evidence_id"] = rounds[0]["evidence"][0]["evidence_id"]
+    elif change == "replaced_runtime":
+        rounds[1]["evidence"][0]["instance_id"] = "unexpected-new-runtime"
+    elif change == "reused_checkout":
+        transactions[1]["evidence_id"] = transactions[0]["evidence_id"]
+    elif change == "truncated_soak":
+        del rounds[3:-2]
+    elif change == "missing_final_round":
+        rounds.pop()
+    elif change == "mislabelled_mitigation":
+        report["effect_durability"] = "temporary_containment"
+    else:
+        report["finished_at"] = report["started_at"]
+    with pytest.raises(ValueError, match=reason):
+        compare(report)
+
+
 def test_unknown_transaction_never_counts_as_a_demonstrated_failure(prepared):
     case = prepared()
     case.canary.side_effect = lambda _: application(unknown=True)

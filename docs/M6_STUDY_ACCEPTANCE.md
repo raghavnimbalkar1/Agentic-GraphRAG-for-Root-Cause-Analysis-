@@ -9,7 +9,7 @@ provider stops and unrun slots. Do not promote a pilot to a main-study result.
 | `representation` | [Equal-knowledge retrieval pilots](M6_REPRESENTATION_PILOT.md): parity on 44 pairs both locally in memory and with the running Neo4j database | Independently reviewed snapshot changes and query semantics; deployment scale stays separate |
 | `diagnosis` | [Frozen matched Groq result](M6_SYMPTOM_ACCEPTANCE.md#first-real-groq-acquisition): fixed policy 12/12, Groq 8/12. [Follow-up](M6_SYMPTOM_ACCEPTANCE.md#follow-up-regression): fixed 3/3, Groq 2/3. [Evidence-bound protocol](M6_SYMPTOM_ACCEPTANCE.md#evidence-bound-abstention-prototype) passed offline. | Keep unconstrained and broker-constrained results separate. Obtain independently reviewed physical cases before making unseen-incident claims. |
 | `selection` and `context` | [Local catalog preflight](M6_SELECTION_PROTOCOL.md#local-catalog-preflight): six synthetic cases and 18 paired inputs; risk-only 5/6 and constraint-aware 6/6 | Independently reviewed choices, real model decisions and token usage on a separately approved comparison |
-| `verification` | [Controlled payment trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json): healthy scoped sample, then checkout timeout, so recovery was not verified. Offline paired replay is available. | Apply both verdict rules to the same retained observations across the frozen physical trials; report inconclusive observations separately |
+| `verification` | [Controlled payment trial](../eval/results/verified/20261211/controlled_workflow_groq_002.json): healthy scoped sample, then checkout timeout. [Offline slot comparison](#compare-the-recovery-rules) binds both verdicts to the same raw evidence. | Collect raw reports on the frozen, independently reviewed physical slots; retain inconclusive observations separately |
 | `impact` | Structural reference and [recovery ledger](M5_DEVELOPMENT_EVIDENCE.md) exist | Independently reviewed dependent sets plus transaction/workload-level impact, reported as different endpoints |
 | `recovery` and `safety` | [Single-host M5 acceptance](CONTROLLED_WORKFLOW.md) guards approved effects and records failure and cleanup | Freeze and collect matched, independently evaluated runs, negative controls, setup failures, censored times, recurrence and effect counts |
 | `transfer` | Topology-only reference; no second live application represented here | Use held-out changes within M6; independently deployed second system and measured scaling belong to M7 |
@@ -144,6 +144,14 @@ The closure is a local integrity record, not a trusted timestamp
 or independent attestation; the reviewer must witness what was frozen when.
 The outputs do not include expected service identities or the private nonce.
 
+For the first instrumentation pilot, the smallest schedule is two opaque cases
+with one repeat each (four slots across the two arms). Ask the reviewer to
+include a no-fault control and an eligible fault that exercises checkout; the
+reviewer chooses the actual case and keeps its assignment private. Freeze the
+configuration only after the reviewer confirms ownership, equivalent resets,
+timing and endpoint semantics. Do not use those four slots as a main-study
+sample or as evidence of cross-system transfer.
+
 ### No-Fault Baseline
 
 ```bash
@@ -173,6 +181,29 @@ paired disagreement. An unknown or interrupted transaction is not a witnessed
 failure. This comparison doesn't attest where the samples came from or estimate
 a physical false-recovery rate. Offline controls exercise initial and recurrent
 checkout failure, unknown evidence and missing success evidence.
+
+For a frozen physical schedule, add `recovery_report_sha256` to each reviewed
+receipt with an archived raw report. Use the replay output's `source_sha256`
+(the canonical JSON digest, not a hash of file whitespace). Keep the reports in
+a new private directory containing only `<slot_id>.json` files. A reviewed
+recovery or mitigation claim needs its committed raw report; a dispatch with
+no available report remains a missing report. Do not fill that slot from an
+earlier trial. Supply the same receipts to diagnosis closure and replay.
+
+```bash
+python -m eval.m6_physical_verification --protocol FROZEN.json \
+  --receipts REVIEWED_RECEIPTS.json --reports-dir PRIVATE_REPORTS \
+  --output NEW_PAIRED_VERIFICATION.json
+```
+
+Use `initial_confirmation_at` for the receipt's `confirmed` when a full window
+later verifies, and retain `finished_at` separately. The comparison reports
+three times from independent onset: first component readiness, first recovery
+confirmation, and the end of the sampled verification window. It does not credit
+an unaccepted sampled window as policy recovery, even if raw checks passed after
+guardian intervention. Unknown probes, missing reports, no-dispatch controls and
+unrun slots remain distinguishable. The replay does not infer durability beyond
+the observation window, issue a trial approval, or contact the application.
 
 ## Minimum Publication Bundle
 
