@@ -10,6 +10,7 @@ planned research and engineering work.
 | [SOP Catalog](SOP_CATALOG.md) | Every skill's target, actual action, side effects and limits |
 | [Agentic Scope](AGENTIC_SCOPE.md) | Real autonomy versus fixed rules, payment evidence and adaptive-investigation gaps |
 | [Operations](OPERATIONS.md) | Environment configuration, readiness and controlled demonstration |
+| [Presentation Guide](PRESENTATION_GUIDE.md) | Live baseline, self-contained evidence replay, walkthrough timing, slide outline and fallback |
 | [Symptom Observation](SYMPTOM_OBSERVATION.md) | Opt-in M1 registry, bounded evidence store and non-executing checkout monitor; remaining acceptance |
 | [Trace Evidence](TRACE_EVIDENCE.md) | Bounded local OTLP/JSON projection, observed client/server calls and coverage limits; no live collector or execution authority |
 | [Investigation Boundary](INVESTIGATION_BOUNDARY.md) | Fixed retained-evidence tools, decision-time cutoffs, budgets and non-executing hypothesis proposals |
