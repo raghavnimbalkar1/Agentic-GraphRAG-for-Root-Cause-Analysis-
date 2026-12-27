@@ -57,6 +57,13 @@ jobs:
           python -m eval.shadow_controls --screened --compact
           python -m eval.m5_development_evidence
 
+      - name: Rehearse the offline M6 representation protocol
+        run: |
+          tmp=$(mktemp -d)
+          python -m eval.m6_representation_pilot freeze "$tmp/manifest.json" --seed 613 --repetitions 2
+          python -m eval.m6_representation_pilot run "$tmp/manifest.json" "$tmp/run"
+          python -m eval.m6_representation_pilot assess "$tmp/manifest.json" "$tmp/run"
+
       - name: Validate supported setup and Compose definitions
         run: |
           bash -n scripts/setup_dev_env.sh

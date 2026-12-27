@@ -10,6 +10,7 @@ from agent.investigation import InvestigationSession
 from agent.shadow import DriverReply, ShadowRunner
 from agent.shadow_context import unpack_view
 from agent.shadow_provider import GroqShadowDriver
+from agent.shadow_protocol import EVIDENCE_BOUND_PROTOCOL
 from core.diagnostics import ComponentReader
 from eval.baselines.investigation import FixedProbePolicy
 from eval.shadow_replan import ReplanningInvestigation
@@ -134,6 +135,44 @@ def test_repeated_ungrounded_abstention_exhausts_the_same_allowance():
     assert len(report["attempts"]) == 4 and report["session"]["calls_used"] == 8
     assert report["termination_reason"] == "unsupported_abstention"
     assert not report["candidate_screened"]
+
+
+@pytest.mark.parametrize("observations,wrong,expected,unsupported,uncertain", [
+    ({"redis-cart": "CONFIG_DRIFT"}, "insufficient_evidence", "unknown_condition", ["redis-cart"], []),
+    ({"adservice": "HIGH_CPU"}, "insufficient_evidence", "unknown_condition", [], []),
+    ({"redis-cart": "UNKNOWN"}, "unknown_condition", "insufficient_evidence", [], ["redis-cart"]),
+])
+def test_rejected_abstention_keeps_observations_and_requires_a_new_model_reply(
+    observations, wrong, expected, unsupported, uncertain,
+):
+    from eval.shadow_controls import fixture_topology
+    from tests.test_shadow_replan import epoch
+    from tests.test_structured_shadow import ModelPolicy
+
+    anchor = epoch()
+    first = epoch(statuses=observations, edges=fixture_topology(anchor.as_of).edges, failed_step="add_cart")
+
+    class Correcting(ModelPolicy):
+        def complete(self, messages, **kwargs):
+            view = unpack_view(json.loads(messages[-1]["content"]))
+            assert "unknown_condition when the full scope is reliably observed" in messages[0]["content"]
+            if not view["turns"]:
+                return super().complete(messages, **kwargs)
+            rejected = next((turn for turn in view["turns"] if turn.get("outcome") == "abstention_deferred"), None)
+            if rejected is None:
+                return reply({"decision": {"action": "abstain", "reason": wrong}})
+            readings = rejected["abstention_review"]["scope_readings"]
+            assert readings["coverage_complete"] is (not uncertain)
+            assert readings["unsupported_services"] == unsupported and readings["uncertain_services"] == uncertain
+            assert "replacement_reason" not in rejected["abstention_review"]
+            return reply({"decision": {"action": "abstain", "reason": expected}})
+
+    run = controller(first)
+    report = run.run_epoch(first, Correcting(), approve_external=True)["report"]
+    assert report["result"]["reason"] == expected and report["termination_reason"] == "abstained"
+    assert report["turns"][-1]["decision"]["reason"] == expected
+    assert report["provider_attempts"] == 3 and report["session"]["calls_used"] == 2
+    assert not report["candidate_screened"] and run.snapshot()["current_candidate"] is None
 
 
 @pytest.mark.parametrize("after,expected", [
@@ -309,6 +348,32 @@ def test_native_read_batch_bound_matches_the_actual_remaining_allowance():
                              {"role": "user", "content": json.dumps(view)}])
     assert view["decision_protocol"]["max_requests_per_read"] == 2
     assert schema["$defs"]["ReadDecision"]["properties"]["requests"]["maxItems"] == 2
+
+
+@pytest.mark.usefixtures("mock_harmony_tokenizer")
+@pytest.mark.parametrize("statuses,reason", [({"redis-cart": "CONFIG_DRIFT"}, "unknown_condition"),
+    ({"redis-cart": "UNKNOWN"}, "insufficient_evidence"), ({"adservice": "HIGH_CPU"}, "unknown_condition")])
+def test_native_evidence_bound_schema_excludes_unsupported_abstentions(statuses, reason):
+    from eval.shadow_controls import fixture_topology
+    from tests.test_shadow_replan import epoch
+
+    value = epoch(statuses=statuses, edges=fixture_topology(epoch().as_of).edges, failed_step="add_cart")
+    policy = Recording()
+    run = ReplanningInvestigation(value, profile="two-epoch-v1", evidence_layout="time-indexed-v1",
+                                  investigation_protocol=EVIDENCE_BOUND_PROTOCOL, clock=Clock())
+    report = run.run_epoch(value, policy)["report"]
+    assert report["result"]["reason"] == reason and report["investigation_protocol"] == EVIDENCE_BOUND_PROTOCOL
+    assert not report["candidate_screened"] and run.snapshot()["current_candidate"] is None
+    driver = GroqShadowDriver(SimpleNamespace(max_retries=0, model_name="openai/gpt-oss-120b"), structured=True)
+    def schema(view):
+        return driver._schema([{"role": "user", "content": json.dumps(view)}])
+
+    assert "AbstainDecision" not in schema(policy.views[0])["$defs"]
+    last = policy.views[-1]
+    assert schema(last)["$defs"]["AbstainDecision"]["properties"]["reason"]["enum"] == [reason]
+    last["decision_protocol"]["evidence_supported_abstention_reasons"].append("provider_unavailable")
+    with pytest.raises(ValueError, match="abstention permissions"):
+        schema(last)
 
 
 @pytest.mark.parametrize("allowance", [1, 2, 3])

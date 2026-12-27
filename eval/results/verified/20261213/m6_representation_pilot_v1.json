@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "comparison": "representation",
+  "cohort": "public-development",
+  "research_questions": {
+    "revised_review": "RQ1",
+    "journal_study_plan": "RQ4"
+  },
+  "seed": 613,
+  "repetitions": 2,
+  "distinct_cases": 22,
+  "positive_cases": 17,
+  "negative_cases": 5,
+  "planned_trial_slots": 88,
+  "completed_trial_slots": 88,
+  "failed_trial_slots": 0,
+  "missing_trial_slots": 0,
+  "paired_slots": 44,
+  "both_correct": 44,
+  "graph_only_correct": 0,
+  "relational_only_correct": 0,
+  "neither_correct": 0,
+  "exact_output_agreement": 44,
+  "provider_calls": 0,
+  "physical_effects": 0,
+  "manifest_sha256": "0e50924df83fcab57c5c275faaeb2268f4861699cfdbeb0bfeca618089f895f3",
+  "trials_sha256": "83e703aaea66726abca0ed336ca2cb0c89b2977c7d307b9b6f15c439bcb977e7",
+  "environment": {
+    "python": "3.13.13",
+    "networkx": "3.6.1",
+    "sqlite": "3.50.4",
+    "architecture": "arm64"
+  },
+  "scope": "NetworkX property graph versus in-memory SQLite. Matching reviewed outputs on public development fixtures demonstrates retrieval parity only, not a production Neo4j comparison, performance advantage, model contribution, recovery result or held-out accuracy."
+}

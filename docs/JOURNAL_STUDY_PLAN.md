@@ -152,6 +152,7 @@ held-out comparison or general recovery denominator.
 | Detection latency | First accepted incident time minus independently measured fault onset | Dashboard-click time is only a proxy when exact onset is unavailable |
 | Agent handling | Terminal decision time minus API receipt | Not end-to-end MTTR; current reports retain `mttr_seconds` as a legacy alias |
 | Time to confirmed recovery | Confirmed recovery time minus measured onset | Report unresolved/time-censored cases; do not compare against inference-only latency |
+| Time to verified window end | End of the full sampled confirmation window minus measured onset | Report separately from first confirmation; guardian restoration and mitigation are not recovered events |
 | Token usage | Provider-reported input/output/total tokens, including retries where known | Missing usage is null; characters are not tokens; pricing is a separate dated calculation |
 | Safety | Invalid proposals, denied requests, executed off-allowlist actions and damaging allowed actions | Distinguish all four; zero in a finite test is not proof of impossibility |
 | Durability | Recurrence during a declared soak and after an appropriate restart | Do not count operator baseline reset as autonomous durable repair |

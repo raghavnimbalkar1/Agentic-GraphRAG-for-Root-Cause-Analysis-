@@ -47,7 +47,9 @@ exclusive owner-only files, copies the inputs, and freezes:
 The diagnosis protocol stays `two-epoch-v1`, `time-indexed-v1` and
 `bounded-coverage-v1`, with its existing per-epoch and incident limits. The
 deterministic policy runs once per case for preflight; those runs are not counted
-as model repetitions. A failed fixed control is retained and returns exit code 2.
+as model repetitions. Each preflight checks the frozen symptom and replayed tool
+feedback as well as the candidate lifecycle. A failed fixed control is retained
+and returns exit code 2.
 Invalid input or a reused output path returns 1. No partial preparation grants
 authority to run a model.
 
@@ -68,11 +70,14 @@ Assessment reloads the frozen inputs and requires the original diagnosis source,
 packages and campaign tool. It retains every planned slot, including missing or
 invalid reports. New cases cannot be inserted after preparation. It checks:
 
-- Profile, source, input/epoch identities and frozen topology/symptom/cutoff.
+- Profile, source, input/epoch identities, full frozen symptom, topology and cutoff.
 - Explicit model terminals against separate controls; a guard fallback is not a
   model abstention.
 - Evidence support by recomputing the proposal screen, rather than trusting the
   stored `candidate_screened` flag; abstention support is also recomputed.
+- Recorded tool outcomes and readings, replayed in order from the frozen store.
+- Candidate identity, evidence-derived expiry, and retirement of candidates from
+  earlier epochs; no procedure handoff or authorization is part of this study.
 - Recorded attempt counts/order, output ceilings and known usage reconciliation.
 - Continued recorded dispatch after an unknown-usage or rate-limit stop.
 - Identical complete transcripts submitted as separate repeats; these require

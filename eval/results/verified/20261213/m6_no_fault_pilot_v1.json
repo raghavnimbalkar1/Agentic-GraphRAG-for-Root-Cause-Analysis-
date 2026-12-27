@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "kind": "m6-local-no-fault-pilot",
+  "scope": "sampled-local-baseline-not-a-production-false-alert-rate",
+  "planned_seconds": 120,
+  "observed_seconds": 120.159,
+  "distinct_collector_cycles": 23,
+  "local_canaries_passed": 2,
+  "complete_sampled_window": true,
+  "created_telemetry_incidents": 0,
+  "created_incidents_with_an_rca_report": 0,
+  "physical_faults_injected": 0,
+  "new_model_calls": 0,
+  "automatic_delivery_enabled": false,
+  "passed": true
+}

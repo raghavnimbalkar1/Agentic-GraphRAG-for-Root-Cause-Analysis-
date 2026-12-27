@@ -9,6 +9,10 @@ for cloud-native microservices.**
 [Quick Start](#quick-start) · [Evidence](#evaluation-and-evidence) ·
 [Research Plan](docs/JOURNAL_STUDY_PLAN.md) · [Status](docs/STATUS.md)
 
+**Presenting the project?** Use the [presentation guide](docs/PRESENTATION_GUIDE.md)
+for a live health check, an offline incident walkthrough, and a timed demo. No
+ChatGPT account is needed to run either part.
+
 [Project Website Source](website/README.md) ·
 [Hosted Preview (Owner-Private)](https://agentic-graphrag-rca.pastel-camel-3167.chatgpt.site)
 

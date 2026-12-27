@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "kind": "m6-live-neo4j-retrieval-pilot",
+  "scope": "reviewed-live-catalog-and-synthetic-component-statuses",
+  "backend_source_sha256": "e36d526ceb205da9d2f66dd897ae5f6932171f9724e5f18d7c516f7bb5e79706",
+  "facts_sha256": "e57ea806ab310db72685ab51b5dce0d5c8dacb44c52bf72dffba3ebd26423df1",
+  "fixture_manifest_sha256": "0e50924df83fcab57c5c275faaeb2268f4861699cfdbeb0bfeca618089f895f3",
+  "trial_ledger_sha256": "9c2b02200701aa1baa7ab75e9502fe6c32fbdcad4ad522903fd8f3998ef3e74c",
+  "neo4j_version": "Neo4j/5.18.1",
+  "neo4j_driver": "6.2.0",
+  "sqlite_version": "3.50.4",
+  "python": "3.13.13",
+  "distinct_cases": 22,
+  "repetitions": 2,
+  "paired_slots": 44,
+  "all_slots_completed": true,
+  "arm_counts": {
+    "neo4j-cypher": {"completed": 44, "correct": 44, "failed": 0, "missing": 0, "planned": 44},
+    "sqlite-relational": {"completed": 44, "correct": 44, "failed": 0, "missing": 0, "planned": 44}
+  },
+  "paired": {"both_correct": 44, "exact_output_agreement": 44, "graph_only": 0, "neither_correct": 0, "relational_only": 0},
+  "facts_matched_before_and_after": true,
+  "writes_to_neo4j": false,
+  "new_model_calls": 0,
+  "live_component_health_used": false,
+  "held_out": false,
+  "timing_comparability_established": false,
+  "execution_authorized": false
+}

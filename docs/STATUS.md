@@ -534,6 +534,79 @@ were healthy afterward. No Groq call or automatic delivery ran. M5 is accepted
 within the documented single-host scope; the main study and unattended
 adaptive repair are not accepted by these results.
 
+### December 13: M6 Equal-Knowledge Retrieval Pilot
+
+The [offline representation pilot](M6_REPRESENTATION_PILOT.md) froze
+22 development cases, two repetitions and two representations. The same
+topology, applicability and fallback facts reached both arms. Both matched
+the reviewed answer on all 44 pairs, with zero failed or missing slots.
+CI rehearses the complete freeze, run and assessment path. This is a
+retrieval parity result, not graph superiority, held-out performance or
+main-study acceptance. No provider or runtime operation was involved.
+
+### December 13: M6 Symptom-First Preflight
+
+The [symptom-first campaign](M6_SYMPTOM_ACCEPTANCE.md) passed six offline
+fixed-policy cases over eight evidence windows. Changed cart evidence replaced
+the Redis candidate; unknown Redis telemetry retired it without a replacement.
+The scorer now checks tool outputs against frozen inputs and validates candidate
+retirement independently of the terminal answer. All 12 planned model trials
+remain unrun, and no live test or repair ran in this slice.
+
+The [paired diagnosis runner](M6_SYMPTOM_ACCEPTANCE.md#matched-diagnosis-runner)
+now rehearses all trial slots with a mocked provider, audits exclusive call
+receipts, tests global provider-stop behavior and generates a paired figure from
+sanitized metrics. The [study checklist](M6_STUDY_ACCEPTANCE.md) separates this
+instrumentation from real model and physical results.
+
+The [read-only Neo4j follow-up](M6_REPRESENTATION_PILOT.md#read-only-neo4j-follow-up)
+matched SQLite and the expected output on all 44 pairs, using synthetic health
+states against an equal live catalog projection. A [no-fault pilot](M6_STUDY_ACCEPTANCE.md#no-fault-baseline)
+observed 23 collector cycles in 120 seconds with both checkout canaries passing
+and zero telemetry incidents. Neither result establishes unseen-fault recovery.
+
+### December 13: M6 Matched Groq Result
+
+The [frozen synthetic comparison](M6_SYMPTOM_ACCEPTANCE.md#first-real-groq-acquisition)
+finished with 8/12 Groq passes against 12/12 fixed-policy passes. Two cases
+misclassified a fully observed scope as insufficient evidence, one attempt ended
+without known provider usage, and the final model slot was not run. The audit
+reconciled 37 attempts and 130,955 known tokens. This is a negative result for
+model advantage on these controls, not a physical recovery comparison.
+
+On December 14 the abstention contract and rejection feedback were clarified
+without changing the evidence validator or historical scores. The same
+six fixed-policy cases passed offline. The December 17 real regression is
+reported separately below.
+
+### December 17: M6 Live Readiness And Selection Preflight
+
+The observe-only collector has component retention enabled. The
+[readiness check](M6_STUDY_ACCEPTANCE.md#next-physical-gate) matched all 12 fresh
+component records and a healthy checkout to SQLite; healthy checkout did not
+produce a failure bundle. The [selection preflight](M6_SELECTION_PROTOCOL.md#local-catalog-preflight)
+froze 18 context pairs from the local catalog. The stronger constraint-aware
+fixed comparator passed all six synthetic selection controls. No new model
+calls or live faults ran during that readiness and selection work.
+
+### December 17: M6 Groq Regression
+
+The [three-case regression](M6_SYMPTOM_ACCEPTANCE.md#follow-up-regression)
+finished with 2/3 Groq passes against 3/3 fixed-policy passes (11 calls, 37,937
+known tokens). Groq corrected the unrelated-fault case but still mislabeled the
+observed cache condition. No faults or repairs ran. The independently reviewed
+physical study remains open.
+
+### December 17: M6 Recovery Evidence Comparison
+
+The [physical verification scorer](M6_STUDY_ACCEPTANCE.md#compare-the-recovery-rules)
+can now check a reviewer's recovery receipt against its committed raw report.
+It preserves distinct component-ready, checkout-confirmation, and completed
+verification timestamps. A local replay of nine retained development reports
+accepted the recorded evidence; in three reports, checkout failed after scoped
+components had reported ready. This is evidence of disagreement in selected
+development reports, not a false-recovery-rate estimate or a new physical trial.
+
 The implementation is a research prototype with offline regression, live Neo4j
 and physical fixed-SOP coverage. **Broad autonomous acceptance and the final
 submission are not complete.** The October 11 batch made no model requests.
@@ -927,7 +1000,8 @@ Repeated/live acceptance, M1-M3 completion and main promotion remain open.
 | M3: fresh-evidence replanning | Frozen shadow epochs, candidate retirement, shared process-local accounting and explicit two-epoch research caps | Measured full-scope model/policy acceptance, live evidence refresh, preflight/action binding and guarded live acceptance |
 | M4: controlled procedures | Graph/code-bound choices, single-use operator grants, isolated request sandbox and independent bounded recovery verifier | Broader physical acceptance, network-script confinement, controlled fallback and adaptive alert delivery |
 | M5: workflow persistence | Accepted for the single-host operator-reviewed scope, including physical no-replay and exact orphan cleanup | Distributed and unattended recovery are outside this acceptance |
-| M6-M8 | Planned | Final matched evaluation, transfer and distribution |
+| M6: matched evaluation | Equal-knowledge representation pilot and symptom-first diagnosis preflight complete | Matched model and physical results, held-out evaluation and final figures |
+| M7-M8 | Planned | Transfer and distribution |
 
 **M1 is not signed off; M2 is being developed in parallel.** Synthetic trace or
 model tests do not substitute for the missing live M1 controls. The original

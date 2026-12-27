@@ -308,3 +308,43 @@ def test_screened_flag_alone_cannot_replace_full_scope_evidence(prepared, tmp_pa
     assert not result["all_planned_trials_passed"] and not row["passed"]
     assert row["epochs"][0]["score"]["control_passed"]
     assert not row["epochs"][0]["evidence_screen_recomputed"]
+
+
+def test_plausible_but_fabricated_component_evidence_blocks_acceptance(prepared, tmp_path):
+    root, _ = prepared
+    reports = reports_for(root, tmp_path / "reports")
+    path = reports["switch-r01"]
+    data = _read_json(path)
+    report = data["epochs"][0]["report"]
+    feedback = next(item for turn in report["turns"] for item in turn.get("feedback", [])
+        if item["outcome"] == "ok" and item["tool"] == "component_window"
+        and item["request"]["service_id"] != "paymentservice")
+    feedback["data"]["samples"][-1]["evidence_id"] = "OBS-" + "f" * 32
+    path.write_text(json.dumps(data))
+    row = assess_campaign(root, reports)["trials"][0]
+    assert not row["passed"] and row["epochs"][0]["score"]["control_passed"]
+    assert row["epochs"][0]["evidence_screen_recomputed"]
+    assert not row["epochs"][0]["tool_feedback_matches_frozen"]
+
+
+def test_same_symptom_id_with_changed_step_measurement_does_not_pass(prepared, tmp_path):
+    root, _ = prepared
+    reports = reports_for(root, tmp_path / "reports")
+    path = reports["switch-r01"]
+    data = _read_json(path)
+    data["epochs"][0]["report"]["initial_context"]["symptom"]["steps"][0]["latency_s"] = 42.0
+    path.write_text(json.dumps(data))
+    row = assess_campaign(root, reports)["trials"][0]
+    assert not row["passed"] and not row["epochs"][0]["frozen_context_matches"]
+
+
+def test_correct_epoch_answers_cannot_hide_an_old_current_candidate(prepared, tmp_path):
+    root, _ = prepared
+    reports = reports_for(root, tmp_path / "reports")
+    path = reports["switch-r01"]
+    data = _read_json(path)
+    data["current_candidate"] = data["candidates"][0]
+    path.write_text(json.dumps(data))
+    row = assess_campaign(root, reports)["trials"][0]
+    assert all(item["passed"] for item in row["epochs"])
+    assert not row["passed"] and not row["candidate_lifecycle_matches"]

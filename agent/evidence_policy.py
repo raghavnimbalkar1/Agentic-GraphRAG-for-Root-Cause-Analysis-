@@ -113,8 +113,8 @@ def _reachable(dependencies, start, end):
     return False
 
 
-def assess_abstention(context, turns, reason):
-    """Post-run support for a reason, not a replacement decision or repair permission."""
+def supported_abstention_reasons(context, turns):
+    """Derive allowed reasons from visible evidence; never issue a decision."""
     scope, views, _, uncertain = _scope_views(context, turns)
     known = {name: view for name, view in views.items() if name not in uncertain}
     dependencies = _dependencies(context)
@@ -133,15 +133,21 @@ def assess_abstention(context, turns, reason):
         for turn in turns for feedback in turn.get("feedback", []))
     # Two observed independent failures already justify abstention, even if
     # other services are unread. One failed caller/dependency chain does not.
-    supported = {
+    support = {
         "unresolved_alternatives": independent,
         "insufficient_evidence": bool(uncertain) or unavailable,
         "unknown_condition": len(known) == len(scope) and (not anomalies or any(
             view["status"] not in READINESS_FAILURES | RESOURCE_ANOMALIES | {"HEALTHY"}
             for view in known.values())),
-    }.get(reason, False)
+    }
+    return [reason for reason, supported in support.items() if supported]
+
+
+def assess_abstention(context, turns, reason):
+    """Post-run support for a reason, not a replacement decision or repair permission."""
     return {"policy": "dependency-abstention-v1", "reason": reason,
-            "supported": supported, "causal_attribution": False, "execution_authorized": False}
+            "supported": reason in supported_abstention_reasons(context, turns),
+            "causal_attribution": False, "execution_authorized": False}
 
 
 def assess_dependencies(context, turns, hypothesis=None):
